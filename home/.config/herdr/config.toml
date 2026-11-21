@@ -21,6 +21,12 @@ workspace_picker = "prefix+space"
 goto             = "prefix+g"
 edit_scrollback = "prefix+y"
 
+[[keys.command]]
+key = "prefix+."
+type = "plugin_action"
+command = "fullerzz.sesh.open-picker"
+description = "sesh picker"
+
 [ui]
 agent_panel_sort = "spaces"
 tab_bar_right = [
