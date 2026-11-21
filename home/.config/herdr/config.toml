@@ -24,8 +24,8 @@ edit_scrollback = "prefix+y"
 [[keys.command]]
 key = "prefix+."
 type = "plugin_action"
-command = "fullerzz.sesh.open-picker"
-description = "sesh picker"
+command = "thelad.machines-menu.open"
+description = "Maschinen verwalten"
 
 [ui]
 agent_panel_sort = "spaces"
