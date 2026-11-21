@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code status line: model | context | weekly limit | time to weekly reset | 5-hour limit |
+# Claude Code status line: model|context|weekly limit|time to weekly reset|5-hour limit|
 # time to 5-hour reset, right-aligned. All times are differences only, so the local time zone applies throughout.
 # Limits come from the session JSON when Claude provides them (Pro/Max), otherwise from quota-axi (cached 60 s,
 # refreshed in the background so the status line never waits on the network).
@@ -48,7 +48,7 @@ if [ -n "$five" ]; then
   fi
 fi
 
-line=$(IFS='|'; printf '%s' "${parts[*]}" | sed 's/|/ | /g')
+line=$(IFS='|'; printf '%s' "${parts[*]}")
 
 # Sticky: das aelteste noch offene Lavish-Board als URL im Klartext (Terminals machen sie anklickbar), ganz rechts.
 # Cache wird alle 30 s im Hintergrund erneuert (fm-board-link), die Statuszeile wartet nie darauf.
@@ -67,8 +67,8 @@ if [ -s "$board_cache" ]; then
   IFS='|' read -r b_url b_n b_time < "$board_cache"
   if [ -n "$b_url" ]; then
     if [ "${b_n:-0}" -gt 0 ] 2>/dev/null; then label="Board: ${b_n} offen"; col='\033[1;33m'; else label="Board"; col='\033[0m'; fi
-    board_plain=" | ${label} ➜ ${b_url}"
-    board_show=$(printf ' | %b%s ➜ %s\033[0m' "$col" "$label" "${b_url}")
+    board_plain="|${label} ➜ ${b_url}"
+    board_show=$(printf '|%b%s ➜ %s\033[0m' "$col" "$label" "${b_url}")
   fi
 fi
 
@@ -91,7 +91,7 @@ if [ -r /proc/stat ] && [ -r /proc/meminfo ]; then
   fi
   printf '%s %s %s\n' "$c_total" "$c_idle_all" "${cpu_pct:-0}" > "$cpu_cache.tmp" && mv "$cpu_cache.tmp" "$cpu_cache"
   ram=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{if(t>0&&a!="")printf "%.1f/%.1f GB",(t-a)/1048576,t/1048576}' /proc/meminfo | tr . ,)
-  if [ -n "$cpu_pct" ] && [ -n "$ram" ]; then sys_plain=" | CPU ${cpu_pct}% RAM ${ram}"; fi
+  if [ -n "$cpu_pct" ] && [ -n "$ram" ]; then sys_plain="|CPU ${cpu_pct}% RAM ${ram}"; fi
 fi
 
 full_plain="${line}${board_plain}"

@@ -90,5 +90,16 @@ printf '{"model":{"display_name":"M"},"workspace":{"project_dir":"/x/y"}}' | bas
 sleep 1
 assert_eq "Arbeitsverzeichnis weitergereicht" "/x/y" "$(cat "$BASE/arg" 2>/dev/null)"
 
+# Trenner ohne Leerzeichen; CPU/RAM ganz rechts, bei schmaler Breite zuerst weg
+mkdir -p "$CACHE"; printf '%s|0|0\n' "http://x/board" >"$CACHE/board.txt"
+sj='{"model":{"display_name":"M"},"context_window":{"used_percentage":5},"workspace":{"project_dir":"/x"}}'
+wide=$(printf '%s' "$sj" | COLUMNS=200 bash "$STATUS" | sed 's/\x1b\[[0-9;]*m//g')
+narrow=$(printf '%s' "$sj" | COLUMNS=40 bash "$STATUS" | sed 's/\x1b\[[0-9;]*m//g')
+assert_eq "Trenner ohne Leerzeichen" "0" "$(grep -c ' | ' <<<"$wide")"
+if [ -r /proc/stat ]; then
+    assert_eq "CPU/RAM bei 200 Spalten ganz rechts" "1" "$(grep -cE '\|CPU [0-9]+% RAM [0-9]+,[0-9]/[0-9]+,[0-9] GB$' <<<"$wide")"
+    assert_eq "CPU/RAM bei 40 Spalten weg" "0" "$(grep -c 'CPU' <<<"$narrow")"
+fi
+
 printf 'board-link: %d bestanden, %d fehlgeschlagen\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
