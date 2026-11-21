@@ -72,9 +72,36 @@ if [ -s "$board_cache" ]; then
   fi
 fi
 
+# Ganz rechts: CPU-Last und RAM-Belegung (nur Linux, /proc). CPU aus der Differenz zum Vorwert in der Cache-Datei
+# (kein sleep), RAM aus MemTotal/MemAvailable. Ohne /proc (macOS) bleibt das Feld weg.
+sys_plain=""
+if [ -r /proc/stat ] && [ -r /proc/meminfo ]; then
+  read -r _ c_user c_nice c_sys c_idle c_iow c_irq c_sirq c_steal _ < /proc/stat
+  c_total=$(( c_user + c_nice + c_sys + c_idle + c_iow + c_irq + c_sirq + c_steal ))
+  c_idle_all=$(( c_idle + c_iow ))
+  cpu_cache="$cache_dir/cpu.txt"
+  cpu_pct=""
+  if [ -s "$cpu_cache" ]; then
+    read -r p_total p_idle p_pct < "$cpu_cache"
+    if [ "$(( c_total - ${p_total:-0} ))" -gt 0 ] 2>/dev/null; then
+      cpu_pct=$(( 100 * ( (c_total - p_total) - (c_idle_all - p_idle) ) / (c_total - p_total) ))
+    else
+      cpu_pct=${p_pct:-}
+    fi
+  fi
+  printf '%s %s %s\n' "$c_total" "$c_idle_all" "${cpu_pct:-0}" > "$cpu_cache.tmp" && mv "$cpu_cache.tmp" "$cpu_cache"
+  ram=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{if(t>0&&a!="")printf "%.1f/%.1f GB",(t-a)/1048576,t/1048576}' /proc/meminfo | tr . ,)
+  if [ -n "$cpu_pct" ] && [ -n "$ram" ]; then sys_plain=" | CPU ${cpu_pct}% RAM ${ram}"; fi
+fi
+
 full_plain="${line}${board_plain}"
 full_show="${line}${board_show}"
 width=$(( ${COLUMNS:-0} - 4 ))
+# Die neuen Felder fallen als erste weg, wenn die Breite nicht reicht (unbekannte Breite: sie bleiben).
+if [ -n "$sys_plain" ] && { [ "$width" -le 0 ] || [ "$width" -ge $(( ${#full_plain} + ${#sys_plain} )) ]; }; then
+  full_plain="${full_plain}${sys_plain}"
+  full_show="${full_show}${sys_plain}"
+fi
 if [ "$width" -gt "${#full_plain}" ]; then
   printf '%*s%b' $(( width - ${#full_plain} )) '' "$full_show"
 else
