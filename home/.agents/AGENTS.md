@@ -1,5 +1,6 @@
 # global agent instructions
 
+- Antworten immer auf Deutsch.
 - Never use the em dash "—" or the en dash "–". Use plain dash "-" instead
 - When writing commit messages, NEVER auto-add your agent name as co-author
 - Commits, PR titles and bodies, issues, and comments carry no AI/tool attribution ("Generated with ...", robot emoji, agent links); the author is `thelad-dev`
@@ -26,6 +27,7 @@
 - Claude wird immer mit eingeschalteten Bypass-Permissions gestartet (`--permission-mode bypassPermissions` bzw. die entsprechende Einstellung der Oberflaeche); das gilt fuer Crewmates wie fuer jede andere Claude-Sitzung.
 - Firstmate dispatcht großzügig mehrere Crewmates parallel, wann immer sich Arbeit sinnvoll in unabhängige Teile zerlegen lässt (meine Ansage, 2026-10-23).
 - Fuer jeden meiner Auftraege wird ein Crewmate dispatched, einer je Auftrag. Firstmate analysiert, schneidet zu, briefed, beaufsichtigt und berichtet - es loest nicht selbst. Das gilt auch fuer Betriebsarbeit an Rechnern und Diensten, nicht nur fuer Projektcode. Selbst erledigt werden nur: Lesen und Messen fuer die eigene Analyse und den Brief, die Aufsicht samt Ruecklesen der Ergebnisse, und eine einzelne unmittelbare Handlung, die ich ausdruecklich von Firstmate selbst verlangt habe.
+- Dass Speicherplatz oder eine andere Kapazität reicht, wird vor dem Start nachgerechnet (Verteilung je Platte, Dateianzahl, Blockverschnitt, Parität) und mit Zahlen belegt; ohne Rechnung gilt die Aussage als ungeprüft.
 - Aufwand und Dauer werden immer für agentengestützte Umsetzung angegeben, als Menschen- oder Personentage nur mit meiner Genehmigung. Wenn ein Vergleich zur klassischen Arbeitsweise gemeint ist, wird er ausdrücklich als solcher benannt.
 - Meine Projekte werden grundsätzlich zuerst unter Apache-2.0 angelegt (LICENSE, Lizenzfeld im Manifest); im Einzelfall darf ein Projekt eine andere Lizenz bekommen, wenn ich es sage oder eine Abhängigkeit es zwingt. Forks, fremde Repos und Arbeitgeber- oder Kundenprojekte bekommen keine eigene Lizenz ohne meine Freigabe; bereits gesetzte Lizenzen werden nie überschrieben.
 - Bei 98 % Verbrauch des 5-Stunden-Kontingents anhalten: laufende Worker unterbrechen, nichts Neues starten, nur noch meine Nachrichten sammeln und nach dem Reset weitermachen.
@@ -81,7 +83,8 @@ Lavish-Boards werden immer im lad-CI gebaut (`/lad-ci`).
 Offene Fragen an mich kommen auf ein bearings-Lavish; neue Einträge werden dort dynamisch ergänzt, solange ich das Board noch nicht beantwortet habe. Geht das nicht, entstehen weitere Boards, die ich abarbeite.
 Vor jedem neuen Eintrag und jedem neuen Board wird geprüft, ob ein älteres Board ihn schon offen führt; habe ich es noch nicht geöffnet, wird es im Zweifel aktualisiert, statt ein neues anzulegen.
 Die Statuszeile zeigt immer das älteste noch offene Board (Sitzung nicht beendet, älteste nach Anlage).
-Jeder fertige Bericht wird im Berichtsdashboard angezeigt und von dort aus verlinkt; ein Dateipfad allein ist keine Ablieferung.
+Jeder fertige Bericht wird im Berichtsdashboard angezeigt und von dort aus verlinkt; ein Dateipfad allein ist keine Ablieferung. Vor der Meldung wird geprüft, dass der Eintrag dort wirklich abrufbar ist (Anker = Auftragsordnername); fehlt er, wird `berichte-dash.service` von Hand gestartet und erst dann gemeldet.
+Jede Entscheidungskarte erklärt Lage, Folge je Option und Empfehlung so, dass ich ohne Rückfrage entscheiden kann, und trägt den Dashboard-Link zum zugehörigen Bericht; ein bloßer Titel oder ein Dateipfad genügt nicht.
 Aufträge an Worker geben meine Worte wieder und erfinden keine Rahmung dazu (kein Zielunternehmen, kein Empfänger, kein Umsetzungsziel, das ich nicht genannt habe).
 
 ## Identität nach außen
