@@ -32,6 +32,7 @@
 - Meine Projekte werden grundsätzlich zuerst unter Apache-2.0 angelegt (LICENSE, Lizenzfeld im Manifest); im Einzelfall darf ein Projekt eine andere Lizenz bekommen, wenn ich es sage oder eine Abhängigkeit es zwingt. Forks, fremde Repos und Arbeitgeber- oder Kundenprojekte bekommen keine eigene Lizenz ohne meine Freigabe; bereits gesetzte Lizenzen werden nie überschrieben.
 - Bei 98 % Verbrauch des 5-Stunden-Kontingents anhalten: laufende Worker unterbrechen, nichts Neues starten, nur noch meine Nachrichten sammeln und nach dem Reset weitermachen.
 - CI wird zuerst durch Parallelisierung, Caches und das Abschalten von Läufen ohne Schutzwirkung (etwa Zeitpläne in Spiegel-Repos) beschleunigt; Test-Selektion, gekürzte Matrizen oder Verlagerung in CD kommen erst, wenn der Median der letzten 20 PR-CI-Läufe eines Repos über 5 Minuten liegt. Wer Test-Selektion einführt, belegt vorher durch Nachspielen echter Commits mit je einem eingebauten Fehler, dass die Auswahl jeden Fehlschlag des Vollaufs mitnimmt, und lässt den Vollauf weiter mindestens täglich auf main laufen. Scheitert die CI eines Repos innerhalb von 30 Tagen zweimal an derselben billigen deterministischen Prüfung nach grünem no-mistakes-Gate, kommt diese Prüfung als `commands.lint` oder `commands.test` in die `.no-mistakes.yaml` des Repos.
+- Der "Transferordner" ist `~/#transfer` (frueher `~/fm-transfer`; der Name `fm-transfer` gehoert dem Uebergabe-Repo `thelad-dev/fm-transfer`, lokal `~/Workspaces/fm-transfer`). Meint er "Transferordner", ist immer `~/#transfer` gemeint, nie das Repo; darin liegen Zugangsdateien, dort wird nie `git init` oder `git add -A` ausgefuehrt.
 
 ## Handwerk vor dem Diff
 
@@ -84,6 +85,7 @@ Offene Fragen an mich kommen auf ein bearings-Lavish; neue Einträge werden dort
 Vor jedem neuen Eintrag und jedem neuen Board wird geprüft, ob ein älteres Board ihn schon offen führt; habe ich es noch nicht geöffnet, wird es im Zweifel aktualisiert, statt ein neues anzulegen.
 Die Statuszeile zeigt immer das älteste noch offene Board (Sitzung nicht beendet, älteste nach Anlage).
 Jeder fertige Bericht wird im Berichtsdashboard angezeigt und von dort aus verlinkt; ein Dateipfad allein ist keine Ablieferung. Vor der Meldung wird geprüft, dass der Eintrag dort wirklich abrufbar ist (Anker = Auftragsordnername); fehlt er, wird `berichte-dash.service` von Hand gestartet und erst dann gemeldet.
+Berichte liegen als Markdown im Repo `thelad-dev/fm-transfer` (`von-firstmate/berichte/`, lokal `~/Workspaces/fm-transfer`), nicht mehr in `~/#transfer/berichte`; der First Mate legt sie mit `tools/einreichen.py` ab, das Dashboard baut daraus.
 Jede Entscheidungskarte erklärt Lage, Folge je Option und Empfehlung so, dass ich ohne Rückfrage entscheiden kann, und trägt den Dashboard-Link zum zugehörigen Bericht; ein bloßer Titel oder ein Dateipfad genügt nicht.
 Aufträge an Worker geben meine Worte wieder und erfinden keine Rahmung dazu (kein Zielunternehmen, kein Empfänger, kein Umsetzungsziel, das ich nicht genannt habe).
 
@@ -98,7 +100,7 @@ Nach außen darf nie erkennbar werden, dass Auftrag und Ausführung von verschie
 Klarname, Arbeitgeber, Firmen, Familie, Anschrift, Wohnort, private Mailadressen, interne Hostnamen und jede andere Angabe, die Social Engineering ermöglicht, werden nie öffentlich gemacht - nicht in Commits, PRs, Issues, Kommentaren, Beleg- oder Protokolldateien, nicht als Commit-Autor und nicht in Zweck- oder Intent-Texten einer Pipeline.
 Vor jedem Text und jeder Datei, die nach außen geht, wird genau darauf geprüft; erschließt ein Werkzeug solche Texte selbst aus lokalen Aufzeichnungen, wird es nicht ohne vorher festgelegten Zweck-Text angestoßen.
 
-Jede Nachricht, die ich in meinem Auftrag nach extern sende (Mail, Chatnachricht an Dritte), beginnt mit der Vorstellungszeile aus der lokalen, unversionierten Datei `~/.agents/vorstellungszeile.txt` (gesendet wird Zeile 1, die deutsche Fassung der englischen in Zeile 2), ausser ich sage ausdruecklich etwas anderes; fehlt die Datei, wird nicht gesendet, sondern nachgefragt; Commits, PRs, Issues und Kommentare sind davon ausgenommen und bleiben nach den Regeln zur Identitaet nach aussen.
+Jede Nachricht, die ich in meinem Auftrag nach extern sende (Mail, Chatnachricht an Dritte), wird mit dem lokalen Vorstellungs-Skill formuliert (dem Skill, dessen Beschreibung die feste Eroeffnungsformel nennt); ihr erster Satz ist diese Formel, wortgleich wie in Zeile 1 der lokalen, unversionierten Datei `~/.agents/vorstellungszeile.txt`, eine Anrede davor ist erlaubt; ausser ich sage ausdruecklich etwas anderes; fehlen Datei oder Skill oder nennen beide nicht dieselbe Formel, wird nicht gesendet, sondern nachgefragt; Commits, PRs, Issues und Kommentare sind davon ausgenommen und bleiben nach den Regeln zur Identitaet nach aussen.
 
 ## GitHub-Kommentarstil
 
