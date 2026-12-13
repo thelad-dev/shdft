@@ -14,8 +14,8 @@
 - For one-off or infrequent operational work, start with the simplest direct end-to-end path. Do not build wrappers, control planes, policy layers, custom verifiers, or automation unless the direct path exposes a concrete blocker or repeated need that justifies the added machinery.
 - When doing bug fixes, always start with reproducing the bug in an E2E setting as closely aligned with how an end user would experience it as possible.
   This makes sure you find the real problem so your fix will actually solve it.
-- When end-to-end testing a product, be picky about the UI you see and be obsessed with pixel perfection.
-  Apply the same high standard to engineering excellence: lint, test failures, and test flakiness.
+- When end-to-end testing a product with a UI, compare it against the intended design at pixel level: spacing, alignment, text overflow, empty and error states.
+  Report lint errors, failing tests, and flaky tests as defects.
 - Never ignore such a problem, even if it is not caused by what you are working on: always report it.
   Fix it in a separate commit only if the fix takes less effort than the task itself; if it would double the effort or more, report it as its own task instead.
   Keep the task's own diff limited to the task, unless the problem blocks the task.
