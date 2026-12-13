@@ -586,7 +586,7 @@ classify_items() {
         esac
         guard_symlink "$i"
         if [ "${ST[$i]}" = anders ]; then
-            if [ -n "$FF_CHANGED" ] && grep -qxF -- "${IT_SRC[$i]}" <<<"$FF_CHANGED"; then
+            if [ -n "$FF_CHANGED" ] && printf '%s\n' "$FF_CHANGED" | grep -qxF -- "${IT_SRC[$i]}"; then
                 NOTE[i]="${NOTE[$i]:+${NOTE[$i]}; }Repo hat sich ebenfalls geändert"
             fi
         fi

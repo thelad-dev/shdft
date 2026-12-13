@@ -36,12 +36,12 @@ assert_eq() { if [ "$2" = "$3" ]; then pass; else fail "$1" "erwartet: $2
 erhalten: $3"; fi; }
 assert_rc() { assert_eq "$1 (Exit-Code)" "$2" "$RC"; }
 assert_match() { # Beschreibung Regex [Text]
-    if grep -Eq -- "$2" <<<"${3:-$OUT}"; then pass; else fail "$1" "gesucht: $2
+    if printf '%s\n' "${3:-$OUT}" | grep -Eq -- "$2"; then pass; else fail "$1" "gesucht: $2
 Ausgabe:
 ${3:-$OUT}"; fi
 }
 assert_lacks() { # Beschreibung Text-der-nicht-vorkommen-darf [Text]
-    if grep -qF -- "$2" <<<"${3:-$OUT}"; then fail "$1" "unerwartet: $2
+    if printf '%s\n' "${3:-$OUT}" | grep -qF -- "$2"; then fail "$1" "unerwartet: $2
 Ausgabe:
 ${3:-$OUT}"; else pass; fi
 }
