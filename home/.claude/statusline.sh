@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code status line: model|context|weekly limit|time to weekly reset|5-hour limit|
+# Claude Code status line: model|context|weekly limit|time to weekly reset|extra usage credit|5-hour limit|
 # time to 5-hour reset, right-aligned. All times are differences only, so the local time zone applies throughout.
 # Limits come from the session JSON when Claude provides them (Pro/Max), otherwise from quota-axi (cached 60 s,
 # refreshed in the background so the status line never waits on the network).
@@ -8,6 +8,9 @@ cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline"
 cache="$cache_dir/quota.json"
 
 model=$(jq -r '.model.display_name // "?"' <<<"$input")
+sid=$(jq -r '.session_id // empty' <<<"$input")
+cave=""
+[[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] && [ -s "$HOME/.claude/state/caveman/$sid" ] && cave=$(<"$HOME/.claude/state/caveman/$sid")
 ctx=$(jq -r '.context_window.used_percentage // empty' <<<"$input")
 week=$(jq -r '.rate_limits.seven_day.used_percentage // empty' <<<"$input")
 week_reset=$(jq -r '.rate_limits.seven_day.resets_at // empty' <<<"$input")
@@ -30,13 +33,43 @@ if [ -z "$week" ] || [ -z "$five" ]; then
   fi
 fi
 
+# Prepaid extra usage credit in EUR, from the endpoint Claude Code itself uses. Cached 5 min and refreshed in the
+# background. The cache is empty (field hidden) without credit, on any error or for a currency other than EUR.
+# The OAuth token is read at run time and reaches curl on stdin only.
+credit_cache="$cache_dir/credit.txt"
+mkdir -p "$cache_dir"
+cage=999999
+[ -f "$credit_cache" ] && cage=$(( $(date +%s) - $(stat -c %Y "$credit_cache") ))
+[ -n "$(find "$cache_dir/credit.lock" -maxdepth 0 -mmin +1 2>/dev/null)" ] && rmdir "$cache_dir/credit.lock" 2>/dev/null
+if [ "$cage" -ge 300 ] && mkdir "$cache_dir/credit.lock" 2>/dev/null; then
+  (
+    trap 'rmdir "$cache_dir/credit.lock" 2>/dev/null' EXIT
+    token=$(jq -r '.claudeAiOauth.accessToken // empty' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json")
+    org=$(jq -r '.oauthAccount.organizationUuid // empty' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json")
+    value=""
+    if [ -n "$token" ] && [ -n "$org" ]; then
+      value=$(printf 'header = "Authorization: Bearer %s"\nheader = "anthropic-beta: oauth-2025-04-20"\n' "$token" |
+        curl -sf -m 10 -K - "https://api.anthropic.com/api/oauth/organizations/$org/prepaid/credits" |
+        jq -r '.balance.money | select(.currency == "EUR" and .amount_minor > 0)
+          | (.amount_minor / pow(10; .exponent) * 100 | round) as $c
+          | "\($c / 100 | floor),\($c % 100 + 100 | tostring | .[1:])"')
+    fi
+    printf '%s' "$value" > "$credit_cache.tmp" && mv "$credit_cache.tmp" "$credit_cache"
+  ) >/dev/null 2>&1 &
+fi
+# A value older than 15 min (first draw after a pause, stuck refresh) is not shown.
+credit=""
+[ "$cage" -lt 900 ] && [ -s "$credit_cache" ] && credit=$(<"$credit_cache")
+
 parts=("$model")
+[ -n "$cave" ] && parts+=("Caveman $cave")
 [ -n "$ctx" ] && parts+=("ctx $(printf '%.0f' "$ctx")%")
 [ -n "$week" ] && parts+=("Woche $(printf '%.0f' "$week")%")
 if [ -n "$week_reset" ]; then
   left=$(( week_reset - $(date +%s) )); [ "$left" -lt 0 ] && left=0
   parts+=("Reset $(printf '%02dd %02d:%02d:%02d' $((left/86400)) $((left%86400/3600)) $((left%3600/60)) $((left%60)))")
 fi
+[ -n "$credit" ] && parts+=("Extra ${credit} €")
 if [ -n "$five" ]; then
   parts+=("5h $(printf '%.0f' "$five")%")
   # A non-epoch value (ISO 8601) is converted first; without an offset date reads it as local time.
