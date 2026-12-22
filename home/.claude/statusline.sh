@@ -7,15 +7,16 @@ input=$(cat)
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline"
 cache="$cache_dir/quota.json"
 
-model=$(jq -r '.model.display_name // "?"' <<<"$input")
-sid=$(jq -r '.session_id // empty' <<<"$input")
+# One jq call for all values, one per line in this order (runs every second in every session).
+{
+  IFS= read -r model; IFS= read -r sid; IFS= read -r ctx
+  IFS= read -r week; IFS= read -r week_reset; IFS= read -r five; IFS= read -r five_reset
+  IFS= read -r session_dir
+} < <(jq -r '.model.display_name // "?", .session_id // "", .context_window.used_percentage // "",
+  (.rate_limits | .seven_day, .five_hour | .used_percentage // "", .resets_at // ""),
+  (.workspace.project_dir // .workspace.current_dir // .cwd // "")' <<<"$input")
 cave=""
 [[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] && [ -s "$HOME/.claude/state/caveman/$sid" ] && cave=$(<"$HOME/.claude/state/caveman/$sid")
-ctx=$(jq -r '.context_window.used_percentage // empty' <<<"$input")
-week=$(jq -r '.rate_limits.seven_day.used_percentage // empty' <<<"$input")
-week_reset=$(jq -r '.rate_limits.seven_day.resets_at // empty' <<<"$input")
-five=$(jq -r '.rate_limits.five_hour.used_percentage // empty' <<<"$input")
-five_reset=$(jq -r '.rate_limits.five_hour.resets_at // empty' <<<"$input")
 
 if [ -z "$week" ] || [ -z "$five" ]; then
   mkdir -p "$cache_dir"
@@ -25,11 +26,15 @@ if [ -z "$week" ] || [ -z "$five" ]; then
     ( quota-axi --full --json 2>/dev/null > "$cache.tmp" && [ -s "$cache.tmp" ] && mv "$cache.tmp" "$cache"; rmdir "$cache_dir/lock" ) >/dev/null 2>&1 &
   fi
   if [ -f "$cache" ]; then
-    q=$(jq -c '[.. | objects | select(.provider? == "claude")][0].windows // []' "$cache" 2>/dev/null)
-    [ -z "$week" ] && week=$(jq -r '.[] | select(.id=="seven_day") | .percentUsed // empty' <<<"$q")
-    [ -z "$week_reset" ] && week_reset=$(jq -r '.[] | select(.id=="seven_day") | .resetsAt // empty' <<<"$q" | xargs -r -I{} date -d {} +%s)
-    [ -z "$five" ] && five=$(jq -r '.[] | select(.id=="five_hour") | .percentUsed // empty' <<<"$q")
-    [ -z "$five_reset" ] && five_reset=$(jq -r '.[] | select(.id=="five_hour") | .resetsAt // empty' <<<"$q" | xargs -r -I{} date -d {} +%s)
+    {
+      IFS= read -r q_week; IFS= read -r q_week_reset; IFS= read -r q_five; IFS= read -r q_five_reset
+    } < <(jq -r '([.. | objects | select(.provider? == "claude")][0].windows // []) as $w
+      | ("seven_day", "five_hour") as $id | [$w[] | select(.id == $id)][0]
+      | .percentUsed // "", .resetsAt // ""' "$cache" 2>/dev/null)
+    [ -z "$week" ] && week=$q_week
+    [ -z "$week_reset" ] && [ -n "$q_week_reset" ] && week_reset=$(date -d "$q_week_reset" +%s)
+    [ -z "$five" ] && five=$q_five
+    [ -z "$five_reset" ] && [ -n "$q_five_reset" ] && five_reset=$(date -d "$q_five_reset" +%s)
   fi
 fi
 
@@ -83,10 +88,9 @@ fi
 
 line=$(IFS='|'; printf '%s' "${parts[*]}")
 
-# Sticky: das aelteste noch offene Lavish-Board als URL im Klartext (Terminals machen sie anklickbar), ganz rechts.
+# Sticky: das neueste noch offene Lavish-Board als URL im Klartext (Terminals machen sie anklickbar), ganz rechts.
 # Cache wird alle 30 s im Hintergrund erneuert (fm-board-link), die Statuszeile wartet nie darauf.
 board_cache="$cache_dir/board.txt"
-session_dir=$(jq -r '.workspace.project_dir // .workspace.current_dir // .cwd // empty' <<<"$input" 2>/dev/null)
 mkdir -p "$cache_dir"
 bage=999
 [ -f "$board_cache" ] && bage=$(( $(date +%s) - $(stat -c %Y "$board_cache") ))

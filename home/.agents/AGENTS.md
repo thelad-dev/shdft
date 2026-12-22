@@ -86,7 +86,7 @@ Sage ich "alles auf ein Board", entsteht genau ein Lavish, auf dem ich alles aba
 Lavish-Boards werden immer im lad-CI gebaut (`/lad-ci`).
 Offene Fragen an mich kommen auf ein bearings-Lavish; neue Einträge werden dort dynamisch ergänzt, solange ich das Board noch nicht beantwortet habe. Geht das nicht, entstehen weitere Boards, die ich abarbeite.
 Vor jedem neuen Eintrag und jedem neuen Board wird geprüft, ob ein älteres Board ihn schon offen führt; habe ich es noch nicht geöffnet, wird es im Zweifel aktualisiert, statt ein neues anzulegen.
-Die Statuszeile zeigt immer das älteste noch offene Board (Sitzung nicht beendet, älteste nach Anlage).
+Die Statuszeile zeigt immer das neueste noch offene Board (Sitzung nicht beendet, neueste nach Anlage).
 Jeder fertige Bericht wird im Berichtsdashboard angezeigt und von dort aus verlinkt; ein Dateipfad allein ist keine Ablieferung. Vor der Meldung wird geprüft, dass der Eintrag dort wirklich abrufbar ist (Anker = Auftragsordnername); fehlt er, wird `berichte-dash.service` von Hand gestartet und erst dann gemeldet.
 Berichte liegen als Markdown im Repo `thelad-dev/fm-transfer` (`von-firstmate/berichte/`, lokal `~/Workspaces/fm-transfer`), nicht mehr in `~/#transfer/berichte`; der First Mate legt sie mit `tools/einreichen.py` ab, das Dashboard baut daraus.
 In Lavish-Boards verweisen Berichte per HTML-Link auf ihren Eintrag im Repo `thelad-dev/fm-transfer` (GitHub-Link auf die Datei unter `von-firstmate/berichte/`), nicht auf das Dashboard oder einen lokalen Pfad; im Chat nennt der First Mate den Bericht ebenfalls mit diesem Repo-Link.
