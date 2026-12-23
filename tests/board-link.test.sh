@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests für home/.local/bin/fm-board-link (ältestes offenes Board) und die Sperre in home/.claude/statusline.sh:
+# Tests für home/.local/bin/fm-board-link (neuestes offenes Board) und die Sperre in home/.claude/statusline.sh:
 # temporäres HOME, ein Lavish-Ersatz im PATH, ohne Netzwerk.
 # shellcheck disable=SC2016  # Shell-Variablen stehen im Ersatzskript absichtlich als Text
 set -uo pipefail
@@ -47,13 +47,13 @@ row() { printf '  %s,%s,"http://127.0.0.1:4387/session/%s",0,none\n' "$1" "$2" "
 
 run_link() { rm -rf "$CACHE"; bash "$LINK" "$@"; sed 's/|[0-9:]*$//' "$CACHE/board.txt" 2>/dev/null; }
 
-# 1. Das älteste offene Board nach Anlage gewinnt, unabhängig von der Listenreihenfolge
+# 1. Das neueste offene Board nach Anlage gewinnt, unabhängig von der Listenreihenfolge
 { row "$BASE/b/neu.html" open neu; row "$BASE/b/alt.html" open alt; row "$BASE/b/bericht.html" open bericht; } >"$BASE/sessions.txt"
-assert_eq "ältestes offenes Board" "http://127.0.0.1:4387/session/alt|2" "$(run_link)"
-assert_eq "Argument wird nicht gebraucht" "http://127.0.0.1:4387/session/alt|2" "$(run_link /irgendwo)"
+assert_eq "neuestes offenes Board" "http://127.0.0.1:4387/session/neu|2" "$(run_link)"
+assert_eq "Argument wird nicht gebraucht" "http://127.0.0.1:4387/session/neu|2" "$(run_link /irgendwo)"
 
-# 2. Ein beendetes Board zählt nicht, das nächstältere offene wird gezeigt (Bericht ohne Karten: 0)
-{ row "$BASE/b/neu.html" open neu; row "$BASE/b/alt.html" ended alt; row "$BASE/b/bericht.html" open bericht; } >"$BASE/sessions.txt"
+# 2. Ein beendetes Board zählt nicht, das nächstneuere offene wird gezeigt (Bericht ohne Karten: 0)
+{ row "$BASE/b/neu.html" ended neu; row "$BASE/b/alt.html" open alt; row "$BASE/b/bericht.html" open bericht; } >"$BASE/sessions.txt"
 assert_eq "beendetes Board übersprungen" "http://127.0.0.1:4387/session/bericht|0" "$(run_link)"
 
 # 3. Eine Sitzung ohne Datei zählt nicht
@@ -100,6 +100,18 @@ if [ -r /proc/stat ]; then
     assert_eq "CPU/RAM bei 200 Spalten ganz rechts" "1" "$(grep -cE '\|CPU [0-9]+% RAM [0-9]+,[0-9]/[0-9]+,[0-9] GB$' <<<"$wide")"
     assert_eq "CPU/RAM bei 40 Spalten weg" "0" "$(grep -c 'CPU' <<<"$narrow")"
 fi
+
+# 8. Alle Werte aus dem Sitzungs-JSON, gelesen mit einem einzigen jq-Aufruf
+jq_real=$(command -v jq)
+printf '#!/usr/bin/env bash\necho x >>"%s/jq.log"\nexec "%s" "$@"\n' "$BASE" "$jq_real" >"$BASE/bin/jq"
+chmod +x "$BASE/bin/jq"
+mkdir -p "$HOME/.claude/state/caveman"; printf 'full' >"$HOME/.claude/state/caveman/s-1"
+: >"$CACHE/credit.txt"; printf '%s|0|0\n' "http://x/board" >"$CACHE/board.txt"; : >"$BASE/jq.log"
+now=$(date +%s)
+sj='{"model":{"display_name":"Modell X"},"session_id":"s-1","context_window":{"used_percentage":5.4},"rate_limits":{"seven_day":{"used_percentage":12,"resets_at":'$((now - 5))'},"five_hour":{"used_percentage":34,"resets_at":'$((now - 5))'}},"cwd":"/x"}'
+assert_eq "alle Felder" "Modell X|Caveman full|ctx 5%|Woche 12%|Reset 00d 00:00:00|5h 34%|Board ➜ http://x/board" \
+    "$(printf '%s' "$sj" | COLUMNS=20 bash "$STATUS" | sed 's/\x1b\[[0-9;]*m//g')"
+assert_eq "ein jq-Aufruf" "1" "$(wc -l <"$BASE/jq.log" | tr -d ' ')"
 
 printf 'board-link: %d bestanden, %d fehlgeschlagen\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
