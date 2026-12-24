@@ -109,7 +109,7 @@ mkdir -p "$HOME/.claude/state/caveman"; printf 'full' >"$HOME/.claude/state/cave
 : >"$CACHE/credit.txt"; printf '%s|0|0\n' "http://x/board" >"$CACHE/board.txt"; : >"$BASE/jq.log"
 now=$(date +%s)
 sj='{"model":{"display_name":"Modell X"},"session_id":"s-1","context_window":{"used_percentage":5.4},"rate_limits":{"seven_day":{"used_percentage":12,"resets_at":'$((now - 5))'},"five_hour":{"used_percentage":34,"resets_at":'$((now - 5))'}},"cwd":"/x"}'
-assert_eq "alle Felder" "Modell X|Caveman full|ctx 5%|Woche 12%|Reset 00d 00:00:00|5h 34%|Board ➜ http://x/board" \
+assert_eq "alle Felder" "Modell X|Caveman full|ctx 5%|Woche 88% frei|Reset 00d 00:00:00|5h 66% frei|Board ➜ http://x/board" \
     "$(printf '%s' "$sj" | COLUMNS=20 bash "$STATUS" | sed 's/\x1b\[[0-9;]*m//g')"
 assert_eq "ein jq-Aufruf" "1" "$(wc -l <"$BASE/jq.log" | tr -d ' ')"
 

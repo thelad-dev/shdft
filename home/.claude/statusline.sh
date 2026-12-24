@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Claude Code status line: model|context|weekly limit|time to weekly reset|extra usage credit|5-hour limit|
-# time to 5-hour reset, right-aligned. All times are differences only, so the local time zone applies throughout.
+# Claude Code status line: model|context|weekly limit left|time to weekly reset|extra usage credit|5-hour limit left|
+# time to 5-hour reset|countdowns to fixed deadlines, right-aligned. All times are differences only, so the local time zone applies throughout.
 # Limits come from the session JSON when Claude provides them (Pro/Max), otherwise from quota-axi (cached 60 s,
 # refreshed in the background so the status line never waits on the network).
 input=$(cat)
@@ -66,21 +66,25 @@ fi
 credit=""
 [ "$cage" -lt 900 ] && [ -s "$credit_cache" ] && credit=$(<"$credit_cache")
 
+now=$(date +%s)
+# Remaining share of a limit; the sources report the used share.
+left_pct() { local used; used=$(printf '%.0f' "$1"); [ "$used" -gt 100 ] && used=100; printf '%s' $((100 - used)); }
+
 parts=("$model")
 [ -n "$cave" ] && parts+=("Caveman $cave")
 [ -n "$ctx" ] && parts+=("ctx $(printf '%.0f' "$ctx")%")
-[ -n "$week" ] && parts+=("Woche $(printf '%.0f' "$week")%")
+[ -n "$week" ] && parts+=("Woche $(left_pct "$week")% frei")
 if [ -n "$week_reset" ]; then
-  left=$(( week_reset - $(date +%s) )); [ "$left" -lt 0 ] && left=0
+  left=$(( week_reset - now )); [ "$left" -lt 0 ] && left=0
   parts+=("Reset $(printf '%02dd %02d:%02d:%02d' $((left/86400)) $((left%86400/3600)) $((left%3600/60)) $((left%60)))")
 fi
 [ -n "$credit" ] && parts+=("Extra ${credit} €")
 if [ -n "$five" ]; then
-  parts+=("5h $(printf '%.0f' "$five")%")
+  parts+=("5h $(left_pct "$five")% frei")
   # A non-epoch value (ISO 8601) is converted first; without an offset date reads it as local time.
   case "$five_reset" in '') ;; *[!0-9]*) five_reset=$(date -d "$five_reset" +%s 2>/dev/null);; esac
   if [ -n "$five_reset" ]; then
-    left=$(( five_reset - $(date +%s) ))
+    left=$(( five_reset - now ))
     # Nothing is printed for a reset that already passed, rather than a clamped or negative countdown.
     [ "$left" -gt 0 ] && parts+=("$(printf '%02d:%02d:%02d' $((left/3600)) $((left%3600/60)) $((left%60)))")
   fi
@@ -131,9 +135,18 @@ if [ -r /proc/stat ] && [ -r /proc/meminfo ]; then
   if [ -n "$cpu_pct" ] && [ -n "$ram" ]; then sys_plain="|CPU ${cpu_pct}% RAM ${ram}"; fi
 fi
 
+width=$(( ${COLUMNS:-0} - 4 ))
+# Befristete Countdowns, feste Zeitpunkte als Epoch: Reset-Frist 2026-12-25 08:59 +01:00, Ende der 2x-Aktion
+# 2027-01-04 01:00 +01:00. Nach Ablauf und bei zu wenig Breite entfallen sie (unbekannte Breite: sie bleiben).
+for deadline in "Frist 1798185540" "2x 1799020800"; do
+  left=$(( ${deadline##* } - now ))
+  [ "$left" -gt 0 ] || continue
+  printf -v field '|%s %dd %02d:%02d' "${deadline% *}" $((left/86400)) $((left%86400/3600)) $((left%3600/60))
+  if [ "$width" -le 0 ] || [ "$width" -ge $(( ${#line} + ${#field} + ${#board_plain} )) ]; then line="${line}${field}"; fi
+done
+
 full_plain="${line}${board_plain}"
 full_show="${line}${board_show}"
-width=$(( ${COLUMNS:-0} - 4 ))
 # Die neuen Felder fallen als erste weg, wenn die Breite nicht reicht (unbekannte Breite: sie bleiben).
 if [ -n "$sys_plain" ] && { [ "$width" -le 0 ] || [ "$width" -ge $(( ${#full_plain} + ${#sys_plain} )) ]; }; then
   full_plain="${full_plain}${sys_plain}"

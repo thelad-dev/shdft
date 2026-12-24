@@ -199,7 +199,7 @@ Präfix **Strg+B**, dann Taste:
 | Esc / Esc Esc | Abbruch / zurückspringen |
 | Umschalt+Tab | Modus wechseln |
 
-Statuszeile: Modell, Kontext und Limits rechtsbündig (`quota-axi` optional).
+Statuszeile: Modell, Kontext und verbleibende Limits ("frei") rechtsbündig (`quota-axi` optional). Dazu bis zum Ablauf zwei Countdowns: `Frist` (Reset-Frist, 25.12.2026 08:59 MEZ) und `2x` (Ende der 2x-Aktion, 04.01.2027 01:00 MEZ); bei schmaler Breite entfallen sie.
 
 ## Ändern und aktualisieren
 
