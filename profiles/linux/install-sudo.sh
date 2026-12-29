@@ -12,7 +12,7 @@ Aufruf: ./install-sudo.sh [--dry-run] [--yes]
   -h, --help  diese Hilfe
 
 Schritte:
-  1. Pakete jq, curl, unzip, fontconfig, diffutils und Python (für install.sh, die Statuszeile, die Schrift,
+  1. Pakete jq, curl, nano, unzip, fontconfig, diffutils und Python (für install.sh, die Statuszeile, die Schrift,
      den Schutz vor gefährlichen Shell-Befehlen und die Werkzeug-Installer)
   2. /usr/local/bin/claude -> ~/.local/bin/claude (Terminals von herdr-core finden claude auch ohne ~/.local/bin im PATH)
   3. loginctl enable-linger (Benutzerdienste laufen ohne offenes Terminal weiter)
@@ -43,9 +43,13 @@ if [ "$(id -u)" = 0 ]; then
     exit 1
 fi
 
-PACKAGES=(jq curl unzip fontconfig diffutils)
+PACKAGES=(jq curl nano unzip fontconfig diffutils)
 if command -v pacman >/dev/null 2>&1; then PACKAGES+=(python); else PACKAGES+=(python3); fi
 CLAUDE_LINK=/usr/local/bin/claude
+# Strg+C beendet alles, auch wenn das laufende Programm es selbst abfängt (pacman räumt noch auf).
+trap 'exit 130' INT
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/../shared/schritte.sh"
 
 if [ "$DRY_RUN" = 1 ]; then
     echo "Trockenlauf: es wird nichts ausgeführt."
@@ -67,6 +71,8 @@ step() {
     fi
     if [ "$YES" != 1 ]; then
         local answer
+        # Schon vor der Frage Getipptes oder Eingefügtes verwerfen, sonst beantwortet es sie.
+        if [ -t 0 ]; then while read -r -s -t 0.05 -n 4096 _; do :; done; fi
         read -r -p "   Ausführen? [j/N] " answer
         case "$answer" in
         j | J | y | Y) ;;
@@ -77,7 +83,13 @@ step() {
         esac
     fi
     local cmd
-    for cmd in "$@"; do bash -c "$cmd"; done
+    for cmd in "$@"; do
+        bash -c "trap 'exit 130' INT; $cmd" || {
+            echo "   fehlgeschlagen"
+            gescheitert "$title"
+            return
+        }
+    done
     echo "   ausgeführt"
 }
 
@@ -104,9 +116,10 @@ pkg_missing() {
 install_pkgs_cmd() {
     local pkgs=("$@")
     if command -v pacman >/dev/null 2>&1; then
-        printf 'sudo pacman -Sy --needed --noconfirm %s' "${pkgs[*]}"
+        # Nie -Sy: das wäre ein Teil-Upgrade. Fehlt die Paketliste oder ist sie veraltet, dann alles aktualisieren.
+        printf 'sudo pacman -S --needed --noconfirm %s || sudo pacman -Syu --needed --noconfirm %s' "${pkgs[*]}" "${pkgs[*]}"
     elif command -v apt-get >/dev/null 2>&1; then
-        printf 'sudo apt-get update && sudo apt-get install -y %s' "${pkgs[*]}"
+        printf 'sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y %s' "${pkgs[*]}"
     elif command -v dnf >/dev/null 2>&1; then
         printf 'sudo dnf install -y %s' "${pkgs[*]}"
     elif command -v zypper >/dev/null 2>&1; then
@@ -154,10 +167,14 @@ if systemd_running; then
     if command -v tailscale >/dev/null 2>&1 && systemctl is-enabled tailscaled >/dev/null 2>&1; then
         note="tailscale installiert, tailscaled aktiviert"
     fi
+    # Unter Arch macht der Installer von Tailscale auch nur pacman -S, scheitert aber an einer veralteten Paketliste.
+    if command -v pacman >/dev/null 2>&1; then get=$(install_pkgs_cmd tailscale); else get="set -o pipefail; curl -fsSL https://tailscale.com/install.sh | sh"; fi
     step "Tailscale" "$note" \
-        "curl -fsSL https://tailscale.com/install.sh | sh" \
+        "$get" \
         "sudo systemctl enable --now tailscaled"
     [ -n "$note" ] || echo "   Danach einmalig anmelden (öffnet einen Link): sudo tailscale up"
 else
     later "Tailscale"
 fi
+
+abschluss

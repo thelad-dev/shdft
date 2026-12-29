@@ -1,5 +1,4 @@
-// Statuszeile rechts: Rechnername und Uhr, wie tab_bar_right im alten Herdr.
-// Dazu drei Dinge, die WezTerm oder das alte Herdr von selbst taten:
+// Statuszeile rechts: Rechnername und Uhr. Dazu:
 //  - Tableiste ausblenden, solange der Space nur einen Tab hat. Die Schalter
 //    für das Seitenpanel, die dort sitzen, stehen dann hier.
 //  - Fenster ohne Fokus abdunkeln: Schema "<name>" gegen "<name>-inaktiv" tauschen.

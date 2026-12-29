@@ -8,8 +8,7 @@ Dracula: Grundfarben aus WezTerm "Dracula (Official)", Flächen aus dem Schema
 "dracula" von Herdr 0.9.5 (src/app/state.rs).
 
 Zu jedem Schema entsteht eine Fassung "-inaktiv" für das Fenster ohne Fokus:
-Text mit Sättigung x 0.5 und Helligkeit x 0.65, Deckkraft 0.82 statt 0.92,
-wie im window-focus-changed der wezterm.lua.
+Text mit Sättigung x 0.5 und Helligkeit x 0.65, Deckkraft 0.82 statt 0.92.
 """
 import colorsys
 import json

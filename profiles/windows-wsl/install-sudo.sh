@@ -68,6 +68,8 @@ step() {
     fi
     if [ "$YES" != 1 ]; then
         local answer
+        # Schon vor der Frage Getipptes oder Eingefügtes verwerfen, sonst beantwortet es sie.
+        if [ -t 0 ]; then while read -r -s -t 0.05 -n 4096 _; do :; done; fi
         read -r -p "   Ausführen? [j/N] " answer
         case "$answer" in
         j | J | y | Y) ;;

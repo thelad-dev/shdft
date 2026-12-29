@@ -81,6 +81,41 @@ check "vorhanden: eigene Taste bleibt, keine Standardtasten dazu" '{"f2":"meins"
 check "vorhanden: Zusatz ergänzt" "mod.open:tmux-prefix" "$(jq -r '."layout:thelad"."ctrl-b"' "$app/keys.json")"
 check "vorhanden: frühere Fassung gesichert" alte-fassung "$(cat "$H"/.shdft-backup/*/.config/herdr-app/layouts/thelad.json)"
 
+# Layout: beim ersten Mal thelad, eine spätere Wahl und alles Übrige in shared.json bleibt.
+layout() { jq -r .layout "$app/shared.json"; }
+neu layout herdr-core herdr-app
+app=$H/.config/herdr-app
+lauf --app
+check "Layout: frisch thelad" thelad "$(layout)"
+echo '{"layout":"board","lad":1}' >"$app/shared.json"
+lauf --app
+check "Layout: spätere Wahl bleibt" '{"layout":"board","lad":1}' "$(cat "$app/shared.json")"
+neu layout-hersteller herdr-core herdr-app
+app=$H/.config/herdr-app
+mkdir -p "$app"
+echo '{"layout":"main","win98.mute":true}' >"$app/shared.json"
+lauf --app --dry-run
+check "Layout: Trockenlauf ändert nichts" main "$(layout)"
+lauf --app
+check "Layout: App vom Hersteller lief schon, thelad kommt dazu" thelad "$(layout)"
+neu layout-eigenes herdr-core herdr-app
+app=$H/.config/herdr-app
+mkdir -p "$app"
+echo '{"layout":"meins"}' >"$app/shared.json"
+lauf --app
+check "Layout: selbst gewähltes bleibt schon beim ersten Lauf" meins "$(layout)"
+neu layout-abbruch herdr-core herdr-app
+app=$H/.config/herdr-app
+mkdir -p "$app"
+echo '{"layout":"main","win98.mute":true}' >"$app/shared.json"
+echo kaputt >"$app/keys.json"
+lauf --app
+check "Layout: kaputte keys.json, Exit" 1 "$RC"
+rm "$app/keys.json"
+lauf --app
+check "Layout: nach einem Fehlschlag trotzdem thelad" thelad "$(layout)"
+check "Layout: übrige Werte bleiben" true "$(jq '."win98.mute"' "$app/shared.json")"
+
 # Leerzeichen im Pfad, toter Link hc, Link statt Datei am Ziel.
 neu "mit leer" herdr-core herdr-app
 ln -s weg "$H/.local/bin/hc"
@@ -103,6 +138,19 @@ neu dienst herdr-core
 lauf --no-app
 lauf --no-app
 check "Dienst: genau einmal eingeschaltet" 1 "$(grep -c 'enable --now --quiet herdr-core.service' "$BASE/systemctl.log")"
+
+# enable gelingt, der Start scheitert: App und Einstellungen kommen trotzdem, der nächste Lauf versucht es wieder.
+cat >"$BASE/bin/systemctl" <<'ATTRAPPE'
+#!/bin/sh
+case "$*" in *is-active* | *"enable --now"*) exit 1 ;; esac
+ATTRAPPE
+neu dienst-kaputt herdr-core herdr-app
+lauf --app
+check "Dienst startet nicht: Exit" 1 "$RC"
+check "Dienst startet nicht: Einstellungen trotzdem da" ja "$([ -f "$H/.config/herdr-app/layouts/thelad.json" ] && echo ja)"
+lauf --app
+check "Dienst startet nicht: zweiter Lauf meldet es wieder" 1 "$RC"
+printf '#!/bin/sh\nexit 1\n' >"$BASE/bin/systemctl"
 
 neu windows herdr-core
 lauf --no-app --config "$BASE/windows/.config/herdr-app"
