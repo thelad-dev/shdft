@@ -23,6 +23,10 @@ URL=https://github.com/thelad-dev/shdft
 REF=${SHDFT_REF:-main}
 DRY_RUN=0
 YES=0
+# Ordner des Klons, in dem dieses Skript liegt. Hier oben bestimmt: über eine Pipe gestartet gibt es keine Datei,
+# und in einer Funktion hieße BASH_SOURCE dann "main", also der Ordner, in dem man gerade steht.
+ROOT=""
+if [ -f "${BASH_SOURCE[0]:-}" ]; then ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P); fi
 
 plan() { # Ordner des Klons
     cat <<EOF
@@ -92,6 +96,9 @@ klonen() { # Ziel: erst daneben, damit ein Abbruch keinen halben Klon am Ziel hi
 # Ohne Klon gestartet: Repo holen und dessen install.sh ausführen.
 holen() {
     local ziel="${SHDFT_REPO:-}" vorschau rc=0
+    trap 'exit 130' INT
+    # git soll nie nach einem Passwort oder Hostschlüssel fragen.
+    export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes}"
     if [ -z "$ziel" ]; then
         ziel="$HOME/shdft"
         [ -e "$ziel" ] || [ ! -d "$HOME/workspaces/shdft/.git" ] || ziel="$HOME/workspaces/shdft"
@@ -254,8 +261,7 @@ main() {
         echo "Dieses Skript ist für Linux ohne WSL. Für Windows/WSL: $URL#schnellstart-windowswsl" >&2
         exit 1
     fi
-    ROOT=$(cd "$(dirname "${BASH_SOURCE[0]:-/}")" && pwd -P)
-    if [ -x "$ROOT/profiles/linux/install.sh" ]; then einrichten; else holen; fi
+    if [ -n "$ROOT" ] && [ -x "$ROOT/profiles/linux/install.sh" ]; then einrichten; else holen; fi
 }
 
 main "$@"

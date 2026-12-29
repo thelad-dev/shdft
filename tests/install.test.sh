@@ -75,7 +75,7 @@ neu teils
 lauf "$ROOT/install.sh" --yes
 check "Teilfehler: Exit" 1 "$RC"
 check "Teilfehler: genau Schrift, Herdr und ssh-sync genannt" "  - Hack Nerd Font
-  - Herdr
+  - herdr-core
   - ssh-sync" "$(sed -n '/^Nicht alles hat geklappt/,/^Noch einmal/p' <<<"$OUT" | grep '^  - ')"
 check "Teilfehler: Werkzeuge sind da" "claude node npm npx pi quota-axi" "$(cd "$H/.local/bin" && echo claude node npm npx pi quota-axi | xargs -n1 ls | paste -sd' ')"
 check "ssh-sync: falsches cosign wird nicht ausgeführt, nichts installiert" ja-nein "$(hat 'Prüfsumme von cosign')-$([ -e "$H/.local/bin/ssh-sync" ] && echo ja || echo nein)"
@@ -98,6 +98,23 @@ vorher=$(stand)
 lauf "$ROOT/profiles/shared/install-ssh-sync.sh"
 check "ssh-sync vorhanden: Exit" 0 "$RC"
 check "ssh-sync vorhanden: bleibt" "$vorher" "$(stand)"
+
+# Über eine Pipe gestartet zählt nicht der Ordner, in dem man steht, auch wenn er ein (alter) Klon ist.
+neu alter-klon
+mkdir -p "$H/alt/profiles/linux"
+printf '#!/bin/sh\necho ALTER KLON\n' >"$H/alt/profiles/linux/install.sh"
+chmod +x "$H/alt/profiles/linux/install.sh"
+lauf bash -c "cd '$H/alt' && bash <'$ROOT/install.sh'"
+check "Pipe in altem Klon: fragt ganz normal nach" ja "$(hat 'Kein Terminal für die Rückfrage')"
+
+# Eigene Links bleiben, Links von shdft folgen einer neuen Node-Fassung.
+neu eigene-links
+mkdir -p "$H/.local/bin"
+ln -s /usr/bin/true "$H/.local/bin/node"
+ln -s "$H/.nvm/versions/node/v24.0.1/bin/npm" "$H/.local/bin/npm"
+lauf "$ROOT/profiles/shared/install-tools.sh"
+check "eigener Link bleibt" /usr/bin/true "$(readlink "$H/.local/bin/node")"
+check "alter nvm-Link wird erneuert" "$H/.nvm/versions/node/v24.0.0/bin/npm" "$(readlink "$H/.local/bin/npm")"
 
 neu ohne-netz
 lauf env NETZ=aus "$ROOT/profiles/shared/install-tools.sh"

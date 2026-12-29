@@ -106,8 +106,8 @@ links() {
         [ -e "$target" ] || continue
         if [ "$(readlink "$BIN/$b" 2>/dev/null)" = "$target" ]; then
             report "unverändert" ".local/bin/$b"
-        elif [ -e "$BIN/$b" ] && [ ! -L "$BIN/$b" ]; then
-            report "übersprungen" ".local/bin/$b ist kein Link und bleibt"
+        elif [ -e "$BIN/$b" ] && [[ "$(readlink "$BIN/$b")" != "$NVM_DIR"/* ]]; then
+            report "übersprungen" ".local/bin/$b ist etwas Eigenes und bleibt"
         elif [ "$DRY_RUN" = 1 ]; then
             report "würde" ".local/bin/$b -> $target verlinken"
         else
@@ -125,7 +125,9 @@ werkzeug "Claude Code" "$BIN/claude" claude_code
 NODE_BIN=$(node_bin)
 if [ -n "$NODE_BIN" ] || [ "$DRY_RUN" = 1 ]; then
     PATH="${NODE_BIN:-/nicht-da}:$PATH"
-    werkzeug "Pi" "$(command -v pi || true)" pi_agent
+    pi=$(command -v pi || true)
+    [[ "$pi" != /mnt/* ]] || pi="" # unter WSL steht auch ein Pi aus Windows im PATH
+    werkzeug "Pi" "$pi" pi_agent
     werkzeug "quota-axi" "${NODE_BIN:-/nicht-da}/quota-axi" quota
     if [ -n "$NODE_BIN" ]; then links; else report "würde" "node, npm, npx und quota-axi nach .local/bin verlinken"; fi
 else

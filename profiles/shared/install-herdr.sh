@@ -52,6 +52,8 @@ if [ "$(id -u)" = 0 ]; then
 fi
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck disable=SC1091
+. "$HERE/schritte.sh"
 SRC="$HERE/herdr-app"
 BIN="$HOME/.local/bin"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -141,7 +143,9 @@ install_core() {
     else
         fetch core "$CORE_VERSION" "$CORE_SHA256"
         mkdir -p "$BIN"
-        install -m 755 "$work/core/herdr-core" "$BIN/herdr-core"
+        # Erst daneben, damit ein Abbruch keine halbe Datei als vorhandenen Core hinterlässt.
+        install -m 755 "$work/core/herdr-core" "$BIN/herdr-core.shdft-neu"
+        mv -f "$BIN/herdr-core.shdft-neu" "$BIN/herdr-core"
         report "installiert" "herdr-core $CORE_VERSION"
     fi
     # Manche Fenstermanager bringen ein eigenes hc mit, das bleibt.
@@ -159,7 +163,7 @@ install_unit() {
     put "$HERE/$UNIT" "$HOME/.config/systemd/user/$UNIT"
     if ! systemctl --user show-environment >/dev/null 2>&1; then
         report "übersprungen" "$UNIT einschalten: keine systemd-Benutzersitzung. Später: systemctl --user enable --now $UNIT"
-    elif systemctl --user is-enabled --quiet "$UNIT" 2>/dev/null; then
+    elif systemctl --user is-enabled --quiet "$UNIT" 2>/dev/null && systemctl --user is-active --quiet "$UNIT"; then
         [ "$DRY_RUN" = 1 ] || systemctl --user daemon-reload
         report "unverändert" "$UNIT eingeschaltet"
     elif [ "$DRY_RUN" = 1 ]; then
@@ -187,7 +191,6 @@ install_app() {
     mv "$work/app/herdr-app" "$DATA/herdr-app.new"
     rm -rf "$DATA/herdr-app"
     mv "$DATA/herdr-app.new" "$DATA/herdr-app"
-    ln -sfn "$DATA/herdr-app/herdr-app" "$BIN/herdr-app"
     cp "$DATA/herdr-app/herdr-app.svg" "$DATA/icons/hicolor/scalable/apps/herdr-app.svg"
     cat >"$DATA/applications/herdr-app.desktop" <<DESKTOP
 [Desktop Entry]
@@ -200,11 +203,13 @@ Terminal=false
 Categories=Development;
 StartupWMClass=herdr-app
 DESKTOP
+    # Der Link kommt zuletzt: Fehlt er nach einem Abbruch, holt der nächste Lauf alles nach.
+    ln -sfn "$DATA/herdr-app/herdr-app" "$BIN/herdr-app"
     report "installiert" "herdr-app $APP_VERSION"
 }
 
-# Die App merkt sich ihr Layout in shared.json. Wer thelad zum ersten Mal bekommt oder noch keines gewählt hat,
-# startet damit; eine spätere andere Wahl bleibt. Läuft die App, schreibt sie die Datei selbst.
+# Die App merkt sich ihr Layout in shared.json. Steht dort keines oder beim ersten Mal ihre Vorgabe main, startet
+# sie mit thelad; jede andere und jede spätere Wahl bleibt. Läuft die App, schreibt sie die Datei selbst.
 use_layout() { # Ordner, thelad war schon da (1 oder 0)
     local dir=$1 before=$2 state="$1/shared.json" base="$1/shared.json" now=""
     if [ -e "$state" ]; then
@@ -215,7 +220,7 @@ use_layout() { # Ordner, thelad war schon da (1 oder 0)
     fi
     if [ "$now" = thelad ]; then
         report "unverändert" "Layout thelad gewählt"
-    elif [ -n "$now" ] && [ "$before" = 1 ]; then
+    elif [ -n "$now" ] && { [ "$now" != main ] || [ "$before" = 1 ]; }; then
         report "unverändert" "Layout $now gewählt (umschalten, wenn die App läuft: herdr-app do layout.switch --name thelad)"
     elif [ "$DRY_RUN" = 1 ]; then
         report "würde" "Layout thelad wählen"
@@ -228,16 +233,12 @@ use_layout() { # Ordner, thelad war schon da (1 oder 0)
 }
 
 install_config() { # Ordner
-    local dir=$1 file keys="$1/keys.json" base="$1/keys.json"
+    local dir=$1 file had_layout=0 keys="$1/keys.json" base="$1/keys.json"
     if [ "$DRY_RUN" = 1 ] && ! command -v jq >/dev/null 2>&1; then
         report "würde" "Layout, Mods, Themes und Tasten nach $(short "$dir") (jq kommt vorher mit install-sudo.sh)"
         return
     fi
     need jq
-    while IFS= read -r file; do
-        put "$SRC/$file" "$dir/$file"
-    done < <(cd "$SRC" && find layouts mods themes -type f | sort)
-
     # Ohne keys.json legt die App beim ersten Start ihre Standardtasten an. Eine Datei nur mit den Zusätzen
     # würde sie verdrängen, deshalb kommen die Standardtasten hier als Grundlage dazu.
     [ -e "$keys" ] || base="$SRC/keys-standard.json"
@@ -251,6 +252,17 @@ install_config() { # Ordner
     else
         put "$work/keys.json" "$keys"
     fi
+
+    # Das Layout zuletzt: Liegt es da, ist auch alles andere da, was es braucht.
+    [ ! -e "$dir/layouts/thelad.json" ] || had_layout=1
+    while IFS= read -r file; do
+        put "$SRC/$file" "$dir/$file"
+    done < <(cd "$SRC" && { find mods themes -type f | sort; find layouts -type f | sort; })
+    if [ "$APP" = 1 ]; then
+        use_layout "$dir" "$had_layout"
+    else
+        echo "  Layout anzeigen, wenn die App läuft: herdr-app do layout.switch --name thelad"
+    fi
 }
 
 if [ "$APP" = auto ]; then
@@ -259,19 +271,13 @@ if [ "$APP" = auto ]; then
     [ "$APP" = 1 ] || report "übersprungen" "herdr-app: keine Desktop-Sitzung gefunden (erzwingen mit --app)"
 fi
 
-install_core
-install_unit
+schritt "herdr-core" install_core
+schritt "$UNIT" install_unit
 if [ "$APP" = 1 ]; then
-    install_app
+    schritt "herdr-app" install_app
     [ -n "$CONFIG" ] || CONFIG="$HOME/.config/herdr-app"
 fi
 if [ -n "$CONFIG" ]; then
-    had_layout=0
-    [ ! -e "$CONFIG/layouts/thelad.json" ] || had_layout=1
-    install_config "$CONFIG"
-    if [ "$APP" = 1 ]; then
-        use_layout "$CONFIG" "$had_layout"
-    else
-        echo "  Layout anzeigen, wenn die App läuft: herdr-app do layout.switch --name thelad"
-    fi
+    schritt "Einstellungen von herdr-app" install_config "$CONFIG"
 fi
+abschluss

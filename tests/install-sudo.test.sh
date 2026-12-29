@@ -70,5 +70,26 @@ check "Fehlschlag: benannt" 1 "$(sed -n '/^Fehlgeschlagen:/,$p' <<<"$aus" | grep
 check "Fehlschlag: nächster Schritt läuft trotzdem" 1 "$(grep -c "ln -sfn $BASE/home/.local/bin/claude" "$BASE/sudo.log")"
 check "Arch: nie nur die Paketliste auffrischen" 0 "$(grep -c 'pacman -Sy ' "$BASE/sudo.log")"
 
+# Strg+C im Paketwerkzeug: pacman räumt auf und endet selbst, danach darf nichts mehr folgen.
+: >"$BASE/sudo.log"
+printf '#!/bin/bash\necho "$*" >>"%s"\ncase "$*" in *pacman*) trap "exit 130" INT; sleep 5 & wait ;; esac\n' "$BASE/sudo.log" >"$BASE/bin/sudo"
+cat >"$BASE/strgc.py" <<'PY'
+import os, pty, sys, time
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp(sys.argv[1], sys.argv[1:])
+time.sleep(2)
+os.write(fd, b"\x03")
+try:
+    while os.read(fd, 4096):
+        pass
+except OSError:
+    pass
+sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) & 255)
+PY
+env HOME="$BASE/home" PATH="$BASE/bin:/usr/bin:/bin" python3 "$BASE/strgc.py" "$ROOT/profiles/linux/install-sudo.sh" --yes
+check "Strg+C: Exit" 130 "$?"
+check "Strg+C: kein Vollupdate, kein weiterer Schritt" 1 "$(wc -l <"$BASE/sudo.log")"
+
 [ "$fail" = 0 ] && echo "install-sudo: alle Prüfungen bestanden"
 exit "$fail"

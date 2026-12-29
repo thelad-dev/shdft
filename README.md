@@ -86,7 +86,7 @@ Hack Nerd Font kommt nach `~/.local/share/fonts`, außer Fontconfig kennt die Sc
 
 - **herdr-core 0.1.23** nach `~/.local/bin`, dazu der Benutzerdienst `herdr-core.service`, der ihn nach dem Hochfahren startet.
 - **herdr-app 0.1.21**, wenn eine Desktop-Sitzung installiert ist (Einträge unter `/usr/share/xsessions` oder `/usr/share/wayland-sessions`). `profiles/linux/install.sh --app` und `--no-app` legen es von Hand fest. Die App braucht einen Vulkan-Treiber.
-- Layout `thelad`, Mods, Themes und Tasten nach `~/.config/herdr-app`. Die App startet mit `thelad`; ein später gewähltes anderes Layout bleibt.
+- Layout `thelad`, Mods, Themes und Tasten nach `~/.config/herdr-app`. Die App startet mit `thelad`; ein selbst gewähltes anderes Layout bleibt.
 
 Beide Archive werden gegen die Prüfsummen im Skript geprüft. Eine vorhandene App und ein vorhandener Core bleiben, wie sie sind, auch aus dem Installer des Herstellers; danach aktualisiert sich die App selbst (Settings, Updates).
 

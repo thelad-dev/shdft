@@ -46,6 +46,8 @@ fi
 PACKAGES=(jq curl nano unzip fontconfig diffutils)
 if command -v pacman >/dev/null 2>&1; then PACKAGES+=(python); else PACKAGES+=(python3); fi
 CLAUDE_LINK=/usr/local/bin/claude
+# Strg+C beendet alles, auch wenn das laufende Programm es selbst abfängt (pacman räumt noch auf).
+trap 'exit 130' INT
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/../shared/schritte.sh"
 
@@ -82,7 +84,7 @@ step() {
     fi
     local cmd
     for cmd in "$@"; do
-        bash -c "$cmd" || {
+        bash -c "trap 'exit 130' INT; $cmd" || {
             echo "   fehlgeschlagen"
             gescheitert "$title"
             return
