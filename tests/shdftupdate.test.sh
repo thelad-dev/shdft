@@ -70,6 +70,7 @@ write_fixture() { # Verzeichnis Version (1 oder 2)
     printf '# Größe\nklein\n' >"$d/home/.claude/skills/größe.md"
     printf '# Claude\nzeile eins\n' >"$d/home/.claude/CLAUDE.md"
     printf '# Agenten\nregel eins\n' >"$d/home/.agents/AGENTS.md"
+    printf '# Beispiel\nregel eins\n' >"$d/home/.agents/beispiel.md"
     printf '{"theme":"dark","language":"Deutsch"}\n' >"$d/home/.claude/settings.json"
     printf '{"httpIdleTimeoutMs":1800000}\n' >"$d/home/.pi/agent/settings.json"
     printf '[ui]\nname = "x"\n' >"$d/home/.config/beispiel/config.toml"
@@ -90,6 +91,7 @@ write_fixture() { # Verzeichnis Version (1 oder 2)
     if [ "$v" = 2 ]; then
         printf '# Claude\nzeile eins\nzeile zwei\n' >"$d/home/.claude/CLAUDE.md"
         printf '# Agenten\nregel eins\nregel zwei\n' >"$d/home/.agents/AGENTS.md"
+        printf '# Beispiel\nregel eins\nregel zwei\n' >"$d/home/.agents/beispiel.md"
         printf '{"theme":"light","language":"Deutsch","editorMode":"normal"}\n' >"$d/home/.claude/settings.json"
         printf "alias ll='ls -l'\nalias la='ls -la'\n" >"$d/shell/bashrc-shdft.sh"
     fi
@@ -148,7 +150,7 @@ install_state() { # [Profil]
     mkdir -p "$H/.claude/skills"
     ln -s "$CLONE/home/.claude/skills/größe.md" "$H/.claude/skills/größe.md"
     ln -s "$CLONE/home/.config/beispiel/config.toml" "$H/.config/beispiel/config.toml"
-    cp "$CLONE/home/.agents/AGENTS.md" "$H/.agents/AGENTS.md"
+    cp "$CLONE/home/.agents/AGENTS.md" "$CLONE/home/.agents/beispiel.md" "$H/.agents/"
     jq '. + {permissions: {allow: ["Bash(ls)"]}}' "$CLONE/home/.claude/settings.json" >"$H/.claude/settings.json"
     jq . "$CLONE/home/.pi/agent/settings.json" >"$H/.pi/agent/settings.json"
     printf '# meine bashrc\nexport FOO=1\n' >"$H/.bashrc"
@@ -237,10 +239,10 @@ t_lokal_anders() {
     echo "-- 3 lokal anders"
     new_sandbox
     install_state
-    printf 'lokale Zeile\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokale Zeile\n' >>"$H/.agents/beispiel.md"
     sed -i "s/alias ll='ls -l'/alias ll='ls -lah'/" "$H/.bashrc"
     jq '.theme = "weird"' "$H/.claude/settings.json" >"$SB/s.json" && cat "$SB/s.json" >"$H/.claude/settings.json"
-    printf 'lokal im Klon\n' >>"$CLONE/home/.claude/CLAUDE.md"
+    printf 'lokal im Klon\n' >>"$CLONE/home/.config/beispiel/config.toml"
     local before_home before_clone
     before_home=$(snapshot "$H")
     before_clone=$(clone_state)
@@ -248,10 +250,10 @@ t_lokal_anders() {
     assert_rc "lokal anders" 1
     assert_eq "lokal anders: HOME unverändert (nichts überschrieben)" "$before_home" "$(snapshot "$H")"
     assert_eq "lokal anders: Klon unverändert" "$before_clone" "$(clone_state)"
-    assert_match "lokal anders: Kopie gemeldet" 'abweichend: +~/\.agents/AGENTS\.md \[Kopie\] - lokal anders: \+1/-0 Zeilen'
+    assert_match "lokal anders: Kopie gemeldet" 'abweichend: +~/\.agents/beispiel\.md \[Kopie\] - lokal anders: \+1/-0 Zeilen'
     assert_match "lokal anders: Block gemeldet" 'abweichend: +~/\.bashrc \(Block shdft\) \[Block\] - lokal anders'
     assert_match "lokal anders: Einstellungen gemeldet" 'abweichend: +~/\.claude/settings\.json \[Einstellungen\] - lokal anders: Schlüssel theme'
-    assert_match "lokal anders: Link-Datei mit Klon-Änderung gemeldet" 'abweichend: +~/\.claude/CLAUDE\.md \[Link\] - lokal anders'
+    assert_match "lokal anders: Link-Datei mit Klon-Änderung gemeldet" 'abweichend: +~/\.config/beispiel/config\.toml \[Link\] - lokal anders'
     assert_match "lokal anders: Ergebnis" '^Ergebnis: +Abweichungen gemeldet'
     local b wt
     b=$(branches)
@@ -264,12 +266,12 @@ t_lokal_anders() {
     assert_match "lokal anders: Commit-Meldung" '^Lokale Änderungen übernehmen: ' "$(git -C "$CLONE" log -1 --format=%s "$b")"
     assert_eq "lokal anders: Basis ist origin/main" "$(git -C "$CLONE" rev-parse origin/main)" "$(git -C "$CLONE" rev-parse "$b^")"
     assert_eq "lokal anders: vier Dateien im Commit" \
-        "home/.agents/AGENTS.md
-home/.claude/CLAUDE.md
+        "home/.agents/beispiel.md
 home/.claude/settings.json
+home/.config/beispiel/config.toml
 shell/bashrc-shdft.sh" "$(git -C "$CLONE" show --name-only --format= "$b" | sort)"
-    assert_match "lokal anders: Kopie im Vorschlag" 'lokale Zeile' "$(git -C "$CLONE" show "$b:home/.agents/AGENTS.md")"
-    assert_match "lokal anders: Klon-Änderung im Vorschlag" 'lokal im Klon' "$(git -C "$CLONE" show "$b:home/.claude/CLAUDE.md")"
+    assert_match "lokal anders: Kopie im Vorschlag" 'lokale Zeile' "$(git -C "$CLONE" show "$b:home/.agents/beispiel.md")"
+    assert_match "lokal anders: Klon-Änderung im Vorschlag" 'lokal im Klon' "$(git -C "$CLONE" show "$b:home/.config/beispiel/config.toml")"
     assert_match "lokal anders: Block im Vorschlag" "alias ll='ls -lah'" "$(git -C "$CLONE" show "$b:shell/bashrc-shdft.sh")"
     assert_eq "lokal anders: Einstellungen mit lokalem Wert" weird "$(git -C "$CLONE" show "$b:home/.claude/settings.json" | jq -r .theme)"
     assert_eq "lokal anders: nur lokale Schlüssel bleiben draußen" null "$(git -C "$CLONE" show "$b:home/.claude/settings.json" | jq -r .permissions)"
@@ -288,14 +290,14 @@ t_beide_geaendert() {
     echo "-- 3b lokal anders und Repo hat sich ebenfalls geändert: Merge-Konflikt"
     new_sandbox
     install_state
-    printf 'lokale Zeile\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokale Zeile\n' >>"$H/.agents/beispiel.md"
     push_v2
     run_sut
     assert_rc "Konflikt" 1
-    assert_match "Konflikt: Hinweis" 'abweichend: +~/\.agents/AGENTS\.md \[Kopie\] - lokal anders: .*\(Repo hat sich ebenfalls geändert\); nicht vorgeschlagen: Repo hat sich ebenfalls geändert, Merge-Konflikt'
-    assert_eq "Konflikt: Kopie nie überschrieben" "# Agenten
+    assert_match "Konflikt: Hinweis" 'abweichend: +~/\.agents/beispiel\.md \[Kopie\] - lokal anders: .*\(Repo hat sich ebenfalls geändert\); nicht vorgeschlagen: Repo hat sich ebenfalls geändert, Merge-Konflikt'
+    assert_eq "Konflikt: Kopie nie überschrieben" "# Beispiel
 regel eins
-lokale Zeile" "$(cat "$H/.agents/AGENTS.md")"
+lokale Zeile" "$(cat "$H/.agents/beispiel.md")"
     assert_match "Konflikt: Veraltetes wird trotzdem nachgezogen" 'nachgezogen: +~/\.bashrc \(Block shdft\)'
     assert_match "Konflikt: Klon trotzdem aktualisiert" 'aktualisiert [0-9a-f]+\.\.[0-9a-f]+'
     assert_match "Konflikt: nichts vorschlagbar" 'nicht vorgeschlagen: keine abweichende Datei ist vorschlagbar'
@@ -304,21 +306,21 @@ lokale Zeile" "$(cat "$H/.agents/AGENTS.md")"
     echo "-- 3c lokal anders und Repo hat sich ebenfalls geändert: sauberer Merge, nie Upstream zurückdrehen"
     new_sandbox
     install_state
-    printf 'lokale Zeile\n' | cat - "$CLONE/home/.agents/AGENTS.md" >"$H/.agents/AGENTS.md"
+    printf 'lokale Zeile\n' | cat - "$CLONE/home/.agents/beispiel.md" >"$H/.agents/beispiel.md"
     push_v2
     run_sut
     assert_rc "Merge" 1
     local b
     b=$(branches)
     assert_match "Merge: Vorschlag entsteht" 'Vorschlag: +shdftupdate/'
-    assert_eq "Merge: Vorschlag gegen origin/main enthält nur die lokale Zeile" "1	0	home/.agents/AGENTS.md" "$(git -C "$CLONE" diff --numstat origin/main "$b")"
+    assert_eq "Merge: Vorschlag gegen origin/main enthält nur die lokale Zeile" "1	0	home/.agents/beispiel.md" "$(git -C "$CLONE" diff --numstat origin/main "$b")"
     assert_eq "Merge: lokale Zeile und Repo-Stand" "lokale Zeile
-# Agenten
+# Beispiel
 regel eins
-regel zwei" "$(git -C "$CLONE" show "$b:home/.agents/AGENTS.md")"
+regel zwei" "$(git -C "$CLONE" show "$b:home/.agents/beispiel.md")"
     assert_eq "Merge: Kopie selbst bleibt unverändert" "lokale Zeile
-# Agenten
-regel eins" "$(cat "$H/.agents/AGENTS.md")"
+# Beispiel
+regel eins" "$(cat "$H/.agents/beispiel.md")"
 }
 
 t_nachziehbedingung() {
@@ -478,12 +480,12 @@ t_aufraeumen() {
     echo "-- 9 keine Anhäufung ohne Identität, kein Rechnername"
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     set_origin_owner jemand-anderes
     run_sut
     assert_match "ohne Identität: vorbereitet" 'Dateien vorbereitet, nicht committet'
     assert_match "ohne Identität: Zweigname ohne Rechner" 'Vorschlag: +shdftupdate/[0-9]{8}-[0-9]{6} in '
-    assert_match "ohne Identität: Commit-Befehl" 'commit -m .*home/\.agents/AGENTS\.md'
+    assert_match "ohne Identität: Commit-Befehl" 'commit -m .*home/\.agents/beispiel\.md'
     local host
     host=$(uname -n | cut -d. -f1)
     assert_lacks "kein Rechnername im Zweig" "$host" "$(branches)"
@@ -622,11 +624,11 @@ t_divergenz() {
 
 sec_case() { # Art Zeile Geheimnis
     local kind=$1 line=$2 secret=$3
-    cp "$CLONE/home/.agents/AGENTS.md" "$H/.agents/AGENTS.md"
-    printf '%s\n' "$line" >>"$H/.agents/AGENTS.md"
+    cp "$CLONE/home/.agents/beispiel.md" "$H/.agents/beispiel.md"
+    printf '%s\n' "$line" >>"$H/.agents/beispiel.md"
     run_sut
     assert_rc "Sicherheit $kind: Exit" 1
-    assert_match "Sicherheit $kind: Fund gemeldet" "Sicherheit: +~/\.agents/AGENTS\.md Zeile 3: $kind \("
+    assert_match "Sicherheit $kind: Fund gemeldet" "Sicherheit: +~/\.agents/beispiel\.md Zeile 3: $kind \("
     assert_lacks "Sicherheit $kind: Klartext fehlt in der Ausgabe" "$secret"
     assert_match "Sicherheit $kind: nicht vorgeschlagen" 'nicht vorgeschlagen: alle abweichenden Dateien haben einen Sicherheitsfund'
     assert_eq "Sicherheit $kind: kein Zweig" "" "$(branches)"
@@ -698,7 +700,7 @@ t_sicherheit() {
     sec_case Verbindungszeichenfolge "ziel: Server=x;Pass""word=abc123;" "abc123"
 
     echo "-- 6b Platzhalter sind erlaubt, eine saubere Datei läuft trotz Fund in einer anderen weiter"
-    cp "$CLONE/home/.agents/AGENTS.md" "$H/.agents/AGENTS.md"
+    cp "$CLONE/home/.agents/beispiel.md" "$H/.agents/beispiel.md"
     {
         printf 'apiKey: "strata-local"\n'
         printf 'token=$TOKEN\n'
@@ -712,7 +714,7 @@ t_sicherheit() {
         printf 'Authorization: Bearer $TOKEN und token=${TOKEN_DATEI}\n'
         printf 'curl -u $USER:$PASS https://beispiel.example\n'
         printf 'Windows-Pfad C:\\Users\\<name>\\x und \\n\\t\n'
-    } >>"$H/.agents/AGENTS.md"
+    } >>"$H/.agents/beispiel.md"
     run_sut
     assert_lacks "Platzhalter: kein Sicherheitsfund" "Sicherheit:"
     assert_eq "Platzhalter: Vorschlag entsteht" 1 "$(branches | grep -c .)"
@@ -731,7 +733,7 @@ t_sicherheit() {
 
     new_sandbox
     install_state
-    printf 'sauber\n' >>"$H/.agents/AGENTS.md"
+    printf 'sauber\n' >>"$H/.agents/beispiel.md"
     sed -i "s/alias ll='ls -l'/alias ll='ls -l' # 192.168.1.1/" "$H/.bashrc"
     run_sut
     assert_rc "gemischt" 1
@@ -739,7 +741,37 @@ t_sicherheit() {
     assert_match "gemischt: Vorschlag trotzdem" 'Vorschlag: +shdftupdate/'
     local b
     b=$(branches)
-    assert_eq "gemischt: nur die saubere Datei im Vorschlag" "home/.agents/AGENTS.md" "$(git -C "$CLONE" show --name-only --format= "$b")"
+    assert_eq "gemischt: nur die saubere Datei im Vorschlag" "home/.agents/beispiel.md" "$(git -C "$CLONE" show --name-only --format= "$b")"
+}
+
+t_regeldateien() {
+    echo "-- 6d Regeldateien: gemeldet, nie vorgeschlagen"
+    # nur die Regeldateien weichen ab, eine als Kopie, eine über den Link im Klon
+    new_sandbox
+    install_state
+    printf 'lokale Regel\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokale Regel\n' >>"$CLONE/home/.claude/CLAUDE.md"
+    run_sut
+    assert_rc "Regeldateien" 1
+    assert_match "Regeldateien: AGENTS.md gemeldet" 'abweichend: +~/\.agents/AGENTS\.md \[Kopie\] - lokal anders: \+1/-0 Zeilen; nicht vorgeschlagen: Regeldatei'
+    assert_match "Regeldateien: CLAUDE.md gemeldet" 'abweichend: +~/\.claude/CLAUDE\.md \[Link\] - lokal anders: .*; nicht vorgeschlagen: Regeldatei'
+    assert_match "Regeldateien: nichts vorschlagbar" 'nicht vorgeschlagen: keine abweichende Datei ist vorschlagbar'
+    assert_eq "Regeldateien: kein Zweig" "" "$(branches)"
+    # neben einer anderen Abweichung, hier auf einer Gegenstelle der Hosts-Liste
+    sed -i "s/alias ll='ls -l'/alias ll='ls -lah'/" "$H/.bashrc"
+    local rh=$H rc=$CLONE rs=$SB
+    new_sandbox
+    install_state
+    mkdir -p "$SB/config"
+    printf 'remote\n' >"$SB/config/hosts"
+    printf '#!/usr/bin/env bash\nexec env HOME=%q SHDFT_REPO=%q SHDFT_STATE_DIR=%q bash -c "${*: -1}"\n' "$rh" "$rc" "$rs/state" >"$SB/bin/ssh"
+    chmod +x "$SB/bin/ssh"
+    run_sut
+    assert_rc "Regeldateien Gegenstelle" 1
+    assert_match "Regeldateien Gegenstelle: gemeldet" 'abweichend: +~/\.agents/AGENTS\.md .*nicht vorgeschlagen: Regeldatei'
+    CLONE=$rc
+    assert_eq "Regeldateien Gegenstelle: nur die andere Datei im Vorschlag" "shell/bashrc-shdft.sh" \
+        "$(git -C "$CLONE" diff --name-only origin/main "$(branches)")"
 }
 
 t_hosts() {
@@ -816,7 +848,7 @@ t_identitaet() {
     # Firmenadresse in der Repo-Konfiguration wird nicht genommen; der Commit des Repo-Besitzers auf origin/main schon
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     git -C "$CLONE" config --local user.name "Firma Person"
     git -C "$CLONE" config --local user.email "person@$CORP_EMAIL"
     run_sut
@@ -828,7 +860,7 @@ t_identitaet() {
     # kein Login des Besitzers: kein Commit
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     set_origin_owner jemand-anderes
     run_sut
     assert_rc "Identität fremder Besitzer" 1
@@ -837,12 +869,12 @@ t_identitaet() {
     assert_match "Identität fremder Besitzer: Befehl zum Committen" 'commit -m '
     assert_eq "Identität fremder Besitzer: Zweig steht auf origin/main" "$(git -C "$CLONE" rev-parse origin/main)" "$(git -C "$CLONE" rev-parse "$b")"
     wt=$(git -C "$CLONE" worktree list --porcelain | awk -v b="refs/heads/$b" '$1=="worktree"{p=substr($0,10)} $1=="branch"&&$2==b{print p}')
-    assert_eq "Identität fremder Besitzer: Datei vorbereitet und vorgemerkt" "home/.agents/AGENTS.md" "$(git -C "$wt" diff --cached --name-only)"
+    assert_eq "Identität fremder Besitzer: Datei vorbereitet und vorgemerkt" "home/.agents/beispiel.md" "$(git -C "$wt" diff --cached --name-only)"
 
     # origin ohne GitHub-Besitzer (lokaler Pfad): kein Commit
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     git -C "$CLONE" config remote.origin.url "$ORIGIN"
     run_sut
     assert_match "Identität ohne Besitzer: nicht committet" 'nicht committet: keine Noreply-Identität'
@@ -850,7 +882,7 @@ t_identitaet() {
     # fremder Autor ganz oben: nie der jüngste Commit, sondern der des Besitzers
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     printf 'x\n' >"$SEED/x.txt"
     git -C "$SEED" add x.txt
     git -C "$SEED" -c user.name=Fremder -c user.email="7+fremder@users.noreply.github.com" commit -q -m "Fremder Commit"
@@ -865,7 +897,7 @@ t_identitaet() {
     # nur ein fremder Autor mit Noreply-Adresse, der Besitzer fehlt in der Historie
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     set_origin_owner fremder
     printf 'x\n' >"$SEED/x.txt"
     git -C "$SEED" add x.txt
@@ -877,7 +909,7 @@ t_identitaet() {
     # ... ohne Treffer in der Historie gar kein Commit
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     set_origin_owner nirgends
     printf 'x\n' >"$SEED/x.txt"
     git -C "$SEED" add x.txt
@@ -889,7 +921,7 @@ t_identitaet() {
     # Noreply in der Repo-Konfiguration
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     git -C "$CLONE" config --local user.name "Repo Person"
     git -C "$CLONE" config --local user.email "9+person@users.noreply.github.com"
     run_sut
@@ -901,14 +933,14 @@ t_identitaet() {
     # SHDFT_AUTHOR (nur mit Noreply), vor dem Commit des Besitzers
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     SUT_ENV=("SHDFT_AUTHOR=Env Person <5+envperson@users.noreply.github.com>")
     run_sut
     b=$(branches)
     assert_eq "Identität SHDFT_AUTHOR" "Env Person <5+envperson@users.noreply.github.com>" "$(git -C "$CLONE" log -1 --format='%an <%ae>' "$b")"
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     set_origin_owner jemand-anderes
     SUT_ENV=("SHDFT_AUTHOR=Firma <$CORP_EMAIL>")
     run_sut
@@ -919,7 +951,7 @@ t_kein_push() {
     echo "-- 9 kein Push"
     new_sandbox
     install_state
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     mkdir -p "$ORIGIN/hooks"
     printf '#!/bin/sh\ntouch "%s/push-versucht"\ncat >/dev/null\n' "$SB" >"$ORIGIN/hooks/pre-receive"
     chmod +x "$ORIGIN/hooks/pre-receive"
@@ -1029,7 +1061,7 @@ t_trockenlauf() {
     new_sandbox
     install_state
     push_v2
-    printf 'lokal\n' >>"$H/.agents/AGENTS.md"
+    printf 'lokal\n' >>"$H/.agents/beispiel.md"
     rm "$H/.config/beispiel/config.toml"
     local before
     before=$(clone_state; snapshot "$H")
@@ -1105,6 +1137,7 @@ t_leeres_objekt
 t_fehlt
 t_divergenz
 t_sicherheit
+t_regeldateien
 t_hosts
 t_identitaet
 t_kein_push

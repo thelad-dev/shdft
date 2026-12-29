@@ -66,6 +66,7 @@ Das Repo ist öffentlich: den Vorschlag vor dem Push nicht um Dateien oder Zeile
 
 - Lokal Abweichendes wird nie überschrieben, auch nicht mit Sicherung.
 - Der Vorschlag ist ein Dreiwege-Merge aus lokaler Fassung, früherem Repo-Stand und heutigem `HEAD`; er enthält die lokale Änderung und den aktuellen Repo-Stand. Bei einem Merge-Konflikt wird die Datei nicht vorgeschlagen.
+- `~/.agents/AGENTS.md` und `~/.claude/CLAUDE.md` werden bei Abweichungen nur gemeldet und nie vorgeschlagen, auf keinem Rechner. Sie auch nicht von Hand in einen Vorschlag aufnehmen.
 - Durch einen Symlink schreibt das Skript nie; ein Link in den Klon liest dessen Arbeitsbaum, der git gehört.
 - Der Vorschlag prüft nur die neu hinzugekommenen Zeilen auf Tokens, Schlüssel, Kennwörter, private IP-Adressen, Mailadressen, feste Benutzerpfade und Verbindungszeichenfolgen; ein Treffer nimmt die Datei allein aus dem Vorschlag.
 - Commits tragen nur eine Noreply-Identität (`@users.noreply.github.com`) und keinen Co-Autor: Repo-Konfiguration, `SHDFT_AUTHOR` oder ein Commit des Repo-Besitzers auf `origin/main`, nie ein fremder Autor oder die globale Git-Identität. Fehlt sie, bleibt es bei vorbereiteten Dateien und den Commit-Befehlen im Text.
