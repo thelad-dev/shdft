@@ -22,6 +22,7 @@ schritt() { # Name Befehl...: nicht in einer Bedingung aufrufen, dort gilt set -
     )
     rc=$?
     set -e
+    [ "$rc" != 130 ] || exit 130 # Strg+C beendet alles, nicht nur diesen Schritt
     if [ "$rc" != 0 ] && [ "$(gemeldet)" = "$davor" ]; then gescheitert "$name"; fi
 }
 
