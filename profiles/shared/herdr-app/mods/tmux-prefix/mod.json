@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "title": "Strg+B wie im alten Herdr",
+  "overlay": { "kind": "popup", "at": "top", "offset": 64, "width": 660, "height": 368 }
+}

@@ -1,0 +1,16 @@
+[Unit]
+Description=herdr-core (hc) nach dem Hochfahren starten
+Documentation=https://github.com/herdrdev/herdr-core
+
+# "hc server start" startet den Core als eigene systemd-Einheit (hc-serve-*)
+# und kehrt zurück. Läuft er schon, passiert nichts. Bewusst kein ExecStop:
+# Beim Herunterfahren sichert der Core seine Terminals selbst.
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/.local/bin/herdr-core server start
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+TimeoutStartSec=60
+
+[Install]
+WantedBy=default.target

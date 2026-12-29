@@ -1,0 +1,7 @@
+{
+  "layout:thelad": {
+    "ctrl-b": "mod.open:tmux-prefix",
+    "shift-backspace": "send:\u007f"
+  },
+  "mod:tmux-prefix": { "ctrl-b": "tmux-prefix.send-prefix" }
+}
