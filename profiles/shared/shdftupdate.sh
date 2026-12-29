@@ -15,6 +15,11 @@ MERGES=(
     .claude/settings.json
     .pi/agent/settings.json
 )
+# Regeldateien pflegt jeder Rechner selbst: Abweichungen werden gemeldet, aber nie vorgeschlagen.
+NEVER_PROPOSE=(
+    home/.agents/AGENTS.md
+    home/.claude/CLAUDE.md
+)
 # Shell-Blöcke: <Datei unter $HOME>|<Blockname>|<Quelle im Repo>
 BLOCKS=(
     ".bashrc|shdft|shell/bashrc-shdft.sh"
@@ -886,6 +891,9 @@ propose() {
     PROPOSAL=()
     for i in "${!IT_CLASS[@]}"; do
         if [ "${ST[$i]}" = anders ]; then
+            if [[ " ${NEVER_PROPOSE[*]} " == *" ${IT_SRC[$i]} "* ]]; then
+                PROPSKIP[i]=${PROPSKIP[$i]:-"Regeldatei, bleibt lokal"}
+            fi
             if [ -n "${PROPSKIP[$i]:-}" ]; then
                 skipped+=("$i")
             elif [ -s "$TMP/find.$i" ]; then
@@ -912,7 +920,7 @@ propose() {
         if [ "${#skipped[@]}" = 0 ]; then
             PROPOSAL+=("nicht vorgeschlagen: alle abweichenden Dateien haben einen Sicherheitsfund")
         else
-            PROPOSAL+=("nicht vorgeschlagen: keine abweichende Datei ist vorschlagbar (Sicherheitsfund, Merge-Konflikt oder schon im Repo)")
+            PROPOSAL+=("nicht vorgeschlagen: keine abweichende Datei ist vorschlagbar (Regeldatei, Sicherheitsfund, Merge-Konflikt oder schon im Repo)")
         fi
         return 0
     fi
