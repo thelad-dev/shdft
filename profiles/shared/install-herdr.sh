@@ -203,8 +203,36 @@ DESKTOP
     report "installiert" "herdr-app $APP_VERSION"
 }
 
+# Die App merkt sich ihr Layout in shared.json. Wer thelad zum ersten Mal bekommt oder noch keines gewählt hat,
+# startet damit; eine spätere andere Wahl bleibt. Läuft die App, schreibt sie die Datei selbst.
+use_layout() { # Ordner, thelad war schon da (1 oder 0)
+    local dir=$1 before=$2 state="$1/shared.json" base="$1/shared.json" now=""
+    if [ -e "$state" ]; then
+        now=$(jq -r '.layout // empty' "$state" 2>/dev/null) || return 0 # kaputt: die App legt sie selbst neu an
+    else
+        base="$work/leer.json"
+        echo '{}' >"$base"
+    fi
+    if [ "$now" = thelad ]; then
+        report "unverändert" "Layout thelad gewählt"
+    elif [ -n "$now" ] && [ "$before" = 1 ]; then
+        report "unverändert" "Layout $now gewählt (umschalten, wenn die App läuft: herdr-app do layout.switch --name thelad)"
+    elif [ "$DRY_RUN" = 1 ]; then
+        report "würde" "Layout thelad wählen"
+    elif [ -S "$dir/herdr-app.sock" ] && timeout 10 "$BIN/herdr-app" "do" layout.switch --name thelad >/dev/null 2>&1; then
+        report "gesetzt" "Layout thelad gewählt"
+    else
+        jq '.layout = "thelad"' "$base" >"$work/shared.json"
+        put "$work/shared.json" "$state"
+    fi
+}
+
 install_config() { # Ordner
     local dir=$1 file keys="$1/keys.json" base="$1/keys.json"
+    if [ "$DRY_RUN" = 1 ] && ! command -v jq >/dev/null 2>&1; then
+        report "würde" "Layout, Mods, Themes und Tasten nach $(short "$dir") (jq kommt vorher mit install-sudo.sh)"
+        return
+    fi
     need jq
     while IFS= read -r file; do
         put "$SRC/$file" "$dir/$file"
@@ -238,6 +266,12 @@ if [ "$APP" = 1 ]; then
     [ -n "$CONFIG" ] || CONFIG="$HOME/.config/herdr-app"
 fi
 if [ -n "$CONFIG" ]; then
+    had_layout=0
+    [ ! -e "$CONFIG/layouts/thelad.json" ] || had_layout=1
     install_config "$CONFIG"
-    echo "  Layout anzeigen, wenn die App läuft: herdr-app do layout.switch --name thelad"
+    if [ "$APP" = 1 ]; then
+        use_layout "$CONFIG" "$had_layout"
+    else
+        echo "  Layout anzeigen, wenn die App läuft: herdr-app do layout.switch --name thelad"
+    fi
 fi

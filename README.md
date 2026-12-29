@@ -32,10 +32,11 @@ herdr-app ist das Fenster, herdr-core (`hc`) führt die Terminals aus. Ein Rechn
 | Was | Ort im Repo | Ziel | Wie |
 |---|---|---|---|
 | Shell-Standards (Aliase, Prompt, inputrc) | `setup-shell-defaults.sh`, `shell/bashrc-shdft.sh` | `~/.bashrc` / `~/.zshrc`, Block `# BEGIN shdft` | Skript oder Profil-Installer |
-| Profil: PATH, nvm (, BROWSER unter WSL) | `profiles/*/shell/` | `~/.bashrc` / `~/.profile`, Block `# BEGIN shdft-profile` | Profil-Installer |
+| Profil: PATH, nvm (, BROWSER unter WSL) | `profiles/*/shell/` | `~/.bashrc` / `~/.profile` (Linux auch eine vorhandene `~/.bash_profile`), Block `# BEGIN shdft-profile` | Profil-Installer |
 | Claude, Pi, AGENTS.md | `home/` | `~/.claude`, `~/.pi`, `~/.agents` | Symlink (Profil-Installer) |
 | Claude/Pi Einstellungen (Whitelist) | `home/.claude/settings.json`, `home/.pi/agent/settings.json` | gleiche Pfade unter `$HOME` | Schlüssel hineinmischen |
 | Schutz vor gefährlichen Shell-Befehlen | `home/.local/share/agent-hooks/`, `profiles/shared/agent-hooks.jq` | `~/.local/share/agent-hooks/`, Hooks in `~/.claude/settings.json` und `~/.cursor/hooks.json` | Symlink, Hook-Einträge ergänzen |
+| Node 24 (nvm), Claude Code, Pi, quota-axi | `profiles/shared/install-tools.sh` | `~/.nvm`, `~/.local/bin` | Skript (`install.sh` ruft es auf) |
 | herdr-core, Dienst `herdr-core.service` | `profiles/shared/install-herdr.sh`, `profiles/shared/herdr-core.service` | `~/.local/bin`, `~/.config/systemd/user` | Skript (`install.sh` ruft es auf) |
 | herdr-app Linux | `profiles/shared/install-herdr.sh` | `~/.local/share/herdr-app` | Skript, nur mit Bildschirm |
 | Layout, Mods, Themes und Tasten der App | `profiles/shared/herdr-app/` | `~/.config/herdr-app`, unter Windows `%USERPROFILE%\.config\herdr-app` | Kopie, Tasten hineinmischen |
@@ -55,47 +56,31 @@ Sicherungen liegen unter `~/.shdft-backup/<Zeitstempel>/` bzw. `%USERPROFILE%\.s
 
 ## Schnellstart Linux
 
-Voraussetzung: Linux mit systemd (z. B. EndeavourOS, Debian, Ubuntu), mit oder ohne Bildschirm. Die Agenten-Werkzeuge kommen aus ihren eigenen Installern.
+Auf einem frisch installierten Linux mit systemd (EndeavourOS, Arch, Debian, Ubuntu), mit oder ohne Bildschirm, im Terminal als normaler Benutzer:
 
 ```bash
-git clone https://github.com/thelad-dev/shdft.git
-cd shdft/profiles/linux
-./install-sudo.sh --dry-run
-./install-sudo.sh
-./install.sh --dry-run
-./install.sh
-exec bash -l
+curl -fsSL https://raw.githubusercontent.com/thelad-dev/shdft/main/install.sh | bash
 ```
 
-Werkzeuge (einzeln, nicht als Block einfügen):
+Das Skript zeigt, was es vorhat, fragt einmal und verlangt einmal das sudo-Passwort. Danach läuft es ohne Rückfragen durch: Pakete, Einstellungen, Schrift, Herdr, Node 24, Claude Code, Pi, quota-axi, Tailscale. Das Repo liegt danach in `~/shdft` und muss dort bleiben, weil die Einstellungen dorthin verlinkt sind.
 
-```bash
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
-exec bash -l
-nvm install 24
-curl -fsSL https://claude.ai/install.sh | bash
-curl -fsSL https://pi.dev/install.sh | sh
-npm install -g quota-axi
-for b in node npm npx quota-axi; do ln -sfn "$NVM_BIN/$b" ~/.local/bin/$b; done
-```
+- **Abgebrochen oder ein Schritt gescheitert?** Dieselbe Zeile noch einmal starten. Erledigtes bleibt, die Zusammenfassung am Ende nennt, was gescheitert ist.
+- **Erst ansehen:** `| bash -s -- --dry-run` statt `| bash` zeigt alles und ändert nichts.
+- **Aus einem vorhandenen Klon:** `./install.sh` im Wurzelordner tut dasselbe.
+- **Am Ende von Hand:** in einem neuen Terminal bei Tailscale (`sudo tailscale up`), `claude` und `pi` anmelden.
 
-`./install.sh` legt Hack Nerd Font nach `~/.local/share/fonts` (auch einzeln: `./install-font.sh`), außer Fontconfig kennt die Schrift schon systemweit, etwa aus dem Paket `ttf-hack-nerd`.
+Unter Arch und EndeavourOS nimmt das Skript die vorhandene Paketliste. Ist sie veraltet, aktualisiert es das ganze System, nie nur einzelne Pakete.
+Hack Nerd Font kommt nach `~/.local/share/fonts`, außer Fontconfig kennt die Schrift schon systemweit, etwa aus dem Paket `ttf-hack-nerd`.
 
 ### Herdr
 
-`./install.sh` ruft `../shared/install-herdr.sh` auf:
+`install.sh` ruft `profiles/shared/install-herdr.sh` auf:
 
 - **herdr-core 0.1.23** nach `~/.local/bin`, dazu der Benutzerdienst `herdr-core.service`, der ihn nach dem Hochfahren startet.
-- **herdr-app 0.1.21**, wenn eine Desktop-Sitzung installiert ist (Einträge unter `/usr/share/xsessions` oder `/usr/share/wayland-sessions`). `--app` und `--no-app` legen es von Hand fest. Die App braucht einen Vulkan-Treiber.
-- Layout `thelad`, Mods, Themes und Tasten nach `~/.config/herdr-app`.
+- **herdr-app 0.1.21**, wenn eine Desktop-Sitzung installiert ist (Einträge unter `/usr/share/xsessions` oder `/usr/share/wayland-sessions`). `profiles/linux/install.sh --app` und `--no-app` legen es von Hand fest. Die App braucht einen Vulkan-Treiber.
+- Layout `thelad`, Mods, Themes und Tasten nach `~/.config/herdr-app`. Die App startet mit `thelad`; ein später gewähltes anderes Layout bleibt.
 
-Beide Archive werden gegen die Prüfsummen im Skript geprüft. Eine vorhandene App und ein vorhandener Core bleiben, wie sie sind; danach aktualisiert sich die App selbst (Settings, Updates).
-
-Einmalig, wenn die App läuft:
-
-```bash
-herdr-app do layout.switch --name thelad
-```
+Beide Archive werden gegen die Prüfsummen im Skript geprüft. Eine vorhandene App und ein vorhandener Core bleiben, wie sie sind, auch aus dem Installer des Herstellers; danach aktualisiert sich die App selbst (Settings, Updates).
 
 Einen Rechner ohne Bildschirm trage ich in der App unter Settings, Machines ein. Die Nutzungsstatistik der App ist ab Werk an und lässt sich unter Settings, Privacy abschalten.
 
@@ -139,7 +124,11 @@ Das installiert herdr-core in WSL und legt Layout, Mods, Themes und Tasten der A
 
 ### 5. Werkzeuge
 
-Wie unter Linux (nvm, Claude, Pi, quota-axi und die Symlinks nach `~/.local/bin`).
+```bash
+../shared/install-tools.sh
+```
+
+Das installiert Node 24 (nvm), Claude Code, Pi und quota-axi, dazu die Links nach `~/.local/bin`.
 
 ### 6. Windows-Teil
 

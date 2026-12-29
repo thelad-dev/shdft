@@ -81,6 +81,25 @@ check "vorhanden: eigene Taste bleibt, keine Standardtasten dazu" '{"f2":"meins"
 check "vorhanden: Zusatz ergänzt" "mod.open:tmux-prefix" "$(jq -r '."layout:thelad"."ctrl-b"' "$app/keys.json")"
 check "vorhanden: frühere Fassung gesichert" alte-fassung "$(cat "$H"/.shdft-backup/*/.config/herdr-app/layouts/thelad.json)"
 
+# Layout: beim ersten Mal thelad, eine spätere Wahl und alles Übrige in shared.json bleibt.
+layout() { jq -r .layout "$app/shared.json"; }
+neu layout herdr-core herdr-app
+app=$H/.config/herdr-app
+lauf --app
+check "Layout: frisch thelad" thelad "$(layout)"
+echo '{"layout":"board","lad":1}' >"$app/shared.json"
+lauf --app
+check "Layout: spätere Wahl bleibt" '{"layout":"board","lad":1}' "$(cat "$app/shared.json")"
+neu layout-hersteller herdr-core herdr-app
+app=$H/.config/herdr-app
+mkdir -p "$app"
+echo '{"layout":"main","win98.mute":true}' >"$app/shared.json"
+lauf --app --dry-run
+check "Layout: Trockenlauf ändert nichts" main "$(layout)"
+lauf --app
+check "Layout: App vom Hersteller lief schon, thelad kommt dazu" thelad "$(layout)"
+check "Layout: übrige Werte bleiben" true "$(jq '."win98.mute"' "$app/shared.json")"
+
 # Leerzeichen im Pfad, toter Link hc, Link statt Datei am Ziel.
 neu "mit leer" herdr-core herdr-app
 ln -s weg "$H/.local/bin/hc"

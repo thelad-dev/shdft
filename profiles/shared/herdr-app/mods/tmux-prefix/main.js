@@ -3,8 +3,8 @@ import { v_flex, h_flex } from "gpui-base";
 import { closeOverlay, focused, hc, nextCommand, notify, openOverlay, panes, props, run, shared, spaces, theme } from "herdr";
 
 // Angepasste Fassung des offiziellen Mods tmux-prefix (herdrdev/herdr-layout-examples,
-// Apache-2.0). Geändert: die Belegung unten (aus der config.toml des alten Herdr samt
-// dessen Vorgaben), Aktionen als Funktion, der Größenmodus und deutsche Texte.
+// Apache-2.0). Geändert: die Belegung unten, Aktionen als Funktion, der Größenmodus
+// und deutsche Texte.
 const REPEAT_MS = 500;
 
 const activeSpace = () => spaces().find((s) => s.active);

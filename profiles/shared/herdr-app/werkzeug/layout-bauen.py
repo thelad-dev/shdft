@@ -21,7 +21,7 @@ def finde(knoten, kennung):
     return None
 
 
-# WezTerm: Grape, Hack Nerd Font 11 pt (= 14.67 px bei 96 dpi), Unschärfe, rahmenlos.
+# Grape, Hack Nerd Font 11 pt (= 14.67 px bei 96 dpi), Unschärfe, rahmenlos.
 wurzel.update({
     "title": titel,
     "theme": "grape",
@@ -43,7 +43,7 @@ haupt.pop("background", None)
 rahmen = haupt["content"]["pane"]
 rahmen["background"] = "#00000000"
 rahmen["border"] = {"width": 1, "color": "border"}
-rahmen["veil"] = 0.2  # wie inactive_pane_hsb.brightness = 0.8, der Vorgabe von WezTerm
+rahmen["veil"] = 0.2
 
 # Statuszeile unten: vorhandene Zeile, rechts daneben Rechnername und Uhr.
 arbeit = finde(wurzel, "work")

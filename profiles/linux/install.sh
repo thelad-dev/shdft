@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Richtet das Linux-Profil von shdft ein, ohne sudo:
 # Symlinks ins Repo, bewusst gesetzte JSON-Schlüssel mischen,
-# markierte Blöcke in ~/.bashrc und ~/.profile pflegen, Hack Nerd Font ins Benutzerverzeichnis legen,
+# markierte Blöcke in ~/.bashrc, ~/.profile und einer vorhandenen ~/.bash_profile pflegen,
+# Hack Nerd Font ins Benutzerverzeichnis legen,
 # herdr-core und auf Rechnern mit Bildschirm herdr-app installieren.
 # Abweichende vorhandene Dateien werden vorher nach ~/.shdft-backup/<Zeitstempel>/ gesichert.
 # Mehrfach ausführbar: ein zweiter Lauf meldet jeden Schritt als unverändert.
@@ -47,7 +48,7 @@ ROOT=$(cd "$PROFILE/../.." && pwd -P)
 HOME_SRC="$ROOT/home"
 SHELL_SRC="$ROOT/shell"
 BACKUP="$HOME/.shdft-backup/$(date +%Y%m%d-%H%M%S)"
-BACKED_UP=0
+. "$ROOT/profiles/shared/schritte.sh"
 
 LINKS=(
     .claude/statusline.sh
@@ -79,7 +80,6 @@ backup() {
     if [ -e "$dest" ] || [ -L "$dest" ]; then return; fi
     mkdir -p "$(dirname "$dest")"
     cp -P -p "$path" "$dest"
-    BACKED_UP=1
     report "gesichert" "$rel -> ${dest#"$HOME"/}"
 }
 
@@ -243,6 +243,7 @@ uninstall() {
     unblock "$HOME/.bashrc" shdft
     unblock "$HOME/.bashrc" shdft-profile
     unblock "$HOME/.profile" shdft-profile
+    [ ! -e "$HOME/.bash_profile" ] || unblock "$HOME/.bash_profile" shdft-profile
     cat <<'EOF'
 
 Nicht zurückgebaut: die gemischten Schlüssel in ~/.claude/settings.json und ~/.pi/agent/settings.json,
@@ -256,45 +257,53 @@ Alle früheren Fassungen liegen weiter unter ~/.shdft-backup/<Zeitstempel>/.
 EOF
 }
 
-install() {
+agenten() {
     local rel
-    command -v jq >/dev/null 2>&1 || {
-        echo "Fehler: jq fehlt. Erst ./install-sudo.sh ausführen (installiert jq) oder: sudo apt install jq / sudo pacman -S jq" >&2
-        exit 1
-    }
-
     echo "Konfigurationsdateien (Symlinks ins Repo):"
     for rel in "${LINKS[@]}"; do link "$HOME_SRC/$rel" "$HOME/$rel"; done
     link "$HOME/.agents/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
 
     echo "Einstellungen (Schlüssel aus dem Repo mischen):"
+    if ! command -v jq >/dev/null 2>&1; then
+        if would "Schlüssel und Schutz-Hook mischen (jq kommt vorher mit install-sudo.sh)"; then return; fi
+        echo "Fehler: jq fehlt. Erst ./install-sudo.sh ausführen (installiert jq) oder: sudo apt install jq / sudo pacman -S jq" >&2
+        exit 1
+    fi
     for rel in "${MERGES[@]}"; do merge_json "$HOME_SRC/$rel" "$HOME/$rel"; done
     agent_hooks claude "$HOME/.claude/settings.json"
     agent_hooks cursor "$HOME/.cursor/hooks.json"
+}
 
+shell_bloecke() {
     echo "Shell-Blöcke:"
     block "$HOME/.bashrc" shdft "$SHELL_SRC/bashrc-shdft.sh"
     block "$HOME/.bashrc" shdft-profile "$PROFILE/shell/bashrc-profile.sh"
     block "$HOME/.profile" shdft-profile "$PROFILE/shell/profile-profile.sh"
+    # Gibt es ~/.bash_profile (EndeavourOS, Arch), liest Bash ~/.profile nicht.
+    [ ! -e "$HOME/.bash_profile" ] || block "$HOME/.bash_profile" shdft-profile "$PROFILE/shell/profile-profile.sh"
+}
 
+install() {
+    local font_args=()
+    [ "$DRY_RUN" = 0 ] || font_args=(--dry-run)
+
+    schritt "Agenten-Dateien und Einstellungen" agenten
+    schritt "Shell-Blöcke" shell_bloecke
     echo "Schrift (Hack Nerd Font):"
-    if [ "$DRY_RUN" = 1 ]; then
-        "$PROFILE/install-font.sh" --dry-run
-    else
-        "$PROFILE/install-font.sh"
-    fi
-
+    schritt "Hack Nerd Font" "$PROFILE/install-font.sh" "${font_args[@]}"
     echo "Herdr (Core und App):"
-    "$ROOT/profiles/shared/install-herdr.sh" "${HERDR_ARGS[@]}"
+    schritt "Herdr" "$ROOT/profiles/shared/install-herdr.sh" "${HERDR_ARGS[@]}"
 
-    if [ "$BACKED_UP" = 1 ]; then
+    if [ -d "$BACKUP" ]; then
         echo
         echo "Sicherungen: $BACKUP"
     fi
+    abschluss
+    [ -z "${SHDFT_FEHLER:-}" ] || return 0
     cat <<'EOF'
 
-Fertig. Neue Shell-Blöcke gelten in neuen Shells (oder sofort: exec bash -l).
-Nächste Schritte siehe README: Werkzeuge installieren (nvm, Claude, Pi).
+Fertig. Neue Shell-Blöcke gelten in neuen Terminals.
+Werkzeuge (Node, Claude Code, Pi, quota-axi): ../shared/install-tools.sh
 Shell allein ohne Profil: ../../setup-shell-defaults.sh
 EOF
 }
