@@ -12,7 +12,7 @@ Aufruf: ./install-sudo.sh [--dry-run] [--yes]
   -h, --help  diese Hilfe
 
 Schritte:
-  1. Pakete jq, curl, unzip, fontconfig, diffutils und Python (für install.sh, die Statuszeile, die Schrift,
+  1. Pakete jq, curl, nano, unzip, fontconfig, diffutils und Python (für install.sh, die Statuszeile, die Schrift,
      den Schutz vor gefährlichen Shell-Befehlen und die Werkzeug-Installer)
   2. /usr/local/bin/claude -> ~/.local/bin/claude (Terminals von herdr-core finden claude auch ohne ~/.local/bin im PATH)
   3. loginctl enable-linger (Benutzerdienste laufen ohne offenes Terminal weiter)
@@ -43,7 +43,7 @@ if [ "$(id -u)" = 0 ]; then
     exit 1
 fi
 
-PACKAGES=(jq curl unzip fontconfig diffutils)
+PACKAGES=(jq curl nano unzip fontconfig diffutils)
 if command -v pacman >/dev/null 2>&1; then PACKAGES+=(python); else PACKAGES+=(python3); fi
 CLAUDE_LINK=/usr/local/bin/claude
 # shellcheck disable=SC1091

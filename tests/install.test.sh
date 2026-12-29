@@ -48,6 +48,8 @@ SH
 NVM
     ;;
 *claude.ai*) echo 'mkdir -p ~/.local/bin; printf "#!/bin/sh\n" >~/.local/bin/claude; chmod +x ~/.local/bin/claude' >"$ziel" ;;
+*/ssh-sync/*manifest.json) printf '{"version":"1","assets":[{"filename":"ssh-sync-linux-amd64","sha256":"0"}]}' >"$ziel" ;;
+*cosign*|*sigstore*) echo falsch >"$ziel" ;;
 *pi.dev*) echo 'if ( : <>/dev/tty ) 2>/dev/null; then echo "FRAGE AM TERMINAL"; exit 1; fi; printf "#!/bin/sh\n" >~/.local/bin/pi; chmod +x ~/.local/bin/pi' >"$ziel" ;;
 *) exit 22 ;;
 esac
@@ -68,13 +70,15 @@ lauf "$ROOT/install.sh"
 check "ohne Terminal und ohne --yes: Exit" 2 "$RC"
 check "ohne Terminal und ohne --yes: schreibt nichts" "$vorher" "$(stand)"
 
-# Schrift und Herdr scheitern (Download), alles andere läuft trotzdem.
+# Schrift, Herdr und ssh-sync scheitern (Download oder Prüfsumme), alles andere läuft trotzdem.
 neu teils
 lauf "$ROOT/install.sh" --yes
 check "Teilfehler: Exit" 1 "$RC"
-check "Teilfehler: genau Schrift und Herdr genannt" "  - Hack Nerd Font
-  - Herdr" "$(sed -n '/^Nicht alles hat geklappt/,/^Noch einmal/p' <<<"$OUT" | grep '^  - ')"
+check "Teilfehler: genau Schrift, Herdr und ssh-sync genannt" "  - Hack Nerd Font
+  - Herdr
+  - ssh-sync" "$(sed -n '/^Nicht alles hat geklappt/,/^Noch einmal/p' <<<"$OUT" | grep '^  - ')"
 check "Teilfehler: Werkzeuge sind da" "claude node npm npx pi quota-axi" "$(cd "$H/.local/bin" && echo claude node npm npx pi quota-axi | xargs -n1 ls | paste -sd' ')"
+check "ssh-sync: falsches cosign wird nicht ausgeführt, nichts installiert" ja-nein "$(hat 'Prüfsumme von cosign')-$([ -e "$H/.local/bin/ssh-sync" ] && echo ja || echo nein)"
 check "Pi-Installer hat kein Terminal" nein "$(hat 'FRAGE AM TERMINAL')"
 check "nvm schreibt nichts in .bashrc" 0 "$(grep -c nvm-Zeile "$H/.bashrc")"
 check "nvm wird einmal geladen" 1 "$(grep -c 'nvm\.sh' "$H/.bashrc")"
@@ -84,6 +88,16 @@ lauf "$ROOT/install.sh" --yes
 check "Wiederholung ändert nichts" "$vorher" "$(stand)"
 lauf "$ROOT/profiles/linux/install.sh" --uninstall
 check "Rückbau entfernt den Block aus .bash_profile" 0 "$(grep -c shdft-profile "$H/.bash_profile")"
+
+# Vorhandenes ssh-sync samt Dienst bleibt.
+neu ssh-sync-da
+mkdir -p "$H/.local/bin" "$H/.config/systemd/user"
+echo eigenes >"$H/.local/bin/ssh-sync"
+echo eigener >"$H/.config/systemd/user/ssh-sync.service"
+vorher=$(stand)
+lauf "$ROOT/profiles/shared/install-ssh-sync.sh"
+check "ssh-sync vorhanden: Exit" 0 "$RC"
+check "ssh-sync vorhanden: bleibt" "$vorher" "$(stand)"
 
 neu ohne-netz
 lauf env NETZ=aus "$ROOT/profiles/shared/install-tools.sh"

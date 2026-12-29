@@ -16,6 +16,8 @@ Ziel: Auf einem frischen EndeavourOS mit KDE genügt eine Zeile, danach ist alle
 
 Ich nehme Weg 2: nichts steht doppelt, und unter WSL ersetzt `install-tools.sh` denselben fehlerhaften Block. Ein Werkzeug wie Ansible lasse ich weg, es müsste auf dem frischen System selbst erst eingerichtet werden.
 
+ssh-sync kommt aus dem signierten GitHub-Release statt aus dem Installer eines Portals: So steht keine Portal-Adresse im Repo, und die Prüfung der Herkunft mit cosign bleibt. Der Portal-Installer als Angabe beim Start wäre ein zweiter Handgriff.
+
 ## Ablehnung
 
 - `pacman -Sy <paket>`: Teil-Upgrade. Stattdessen `-S`, und nur wenn das scheitert `-Syu`.

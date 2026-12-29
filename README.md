@@ -37,6 +37,7 @@ herdr-app ist das Fenster, herdr-core (`hc`) führt die Terminals aus. Ein Rechn
 | Claude/Pi Einstellungen (Whitelist) | `home/.claude/settings.json`, `home/.pi/agent/settings.json` | gleiche Pfade unter `$HOME` | Schlüssel hineinmischen |
 | Schutz vor gefährlichen Shell-Befehlen | `home/.local/share/agent-hooks/`, `profiles/shared/agent-hooks.jq` | `~/.local/share/agent-hooks/`, Hooks in `~/.claude/settings.json` und `~/.cursor/hooks.json` | Symlink, Hook-Einträge ergänzen |
 | Node 24 (nvm), Claude Code, Pi, quota-axi | `profiles/shared/install-tools.sh` | `~/.nvm`, `~/.local/bin` | Skript (`install.sh` ruft es auf) |
+| ssh-sync, Dienst `ssh-sync.service` (aus, bis das Gerät eingerichtet ist) | `profiles/shared/install-ssh-sync.sh` | `~/.local/bin`, `~/.config/systemd/user` | Skript (`install.sh` ruft es auf), Signatur per cosign geprüft |
 | herdr-core, Dienst `herdr-core.service` | `profiles/shared/install-herdr.sh`, `profiles/shared/herdr-core.service` | `~/.local/bin`, `~/.config/systemd/user` | Skript (`install.sh` ruft es auf) |
 | herdr-app Linux | `profiles/shared/install-herdr.sh` | `~/.local/share/herdr-app` | Skript, nur mit Bildschirm |
 | Layout, Mods, Themes und Tasten der App | `profiles/shared/herdr-app/` | `~/.config/herdr-app`, unter Windows `%USERPROFILE%\.config\herdr-app` | Kopie, Tasten hineinmischen |
@@ -62,12 +63,19 @@ Auf einem frisch installierten Linux mit systemd (EndeavourOS, Arch, Debian, Ubu
 curl -fsSL https://raw.githubusercontent.com/thelad-dev/shdft/main/install.sh | bash
 ```
 
-Das Skript zeigt, was es vorhat, fragt einmal und verlangt einmal das sudo-Passwort. Danach läuft es ohne Rückfragen durch: Pakete, Einstellungen, Schrift, Herdr, Node 24, Claude Code, Pi, quota-axi, Tailscale. Das Repo liegt danach in `~/shdft` und muss dort bleiben, weil die Einstellungen dorthin verlinkt sind.
+Das Skript zeigt, was es vorhat, fragt einmal und verlangt einmal das sudo-Passwort. Danach läuft es ohne Rückfragen durch: Pakete, Einstellungen, Schrift, Herdr, Node 24, Claude Code, Pi, quota-axi, Tailscale, [ssh-sync](https://github.com/thelad-dev/ssh-sync). Das Repo liegt danach in `~/shdft` und muss dort bleiben, weil die Einstellungen dorthin verlinkt sind.
 
 - **Abgebrochen oder ein Schritt gescheitert?** Dieselbe Zeile noch einmal starten. Erledigtes bleibt, die Zusammenfassung am Ende nennt, was gescheitert ist.
 - **Erst ansehen:** `| bash -s -- --dry-run` statt `| bash` zeigt alles und ändert nichts.
 - **Aus einem vorhandenen Klon:** `./install.sh` im Wurzelordner tut dasselbe.
-- **Am Ende von Hand:** in einem neuen Terminal bei Tailscale (`sudo tailscale up`), `claude` und `pi` anmelden.
+- **Am Ende von Hand:** in einem neuen Terminal bei Tailscale (`sudo tailscale up`), `claude` und `pi` anmelden. ssh-sync braucht die `config.json` des Geräts aus dem eigenen Portal:
+
+  ```bash
+  mkdir -p ~/.config/ssh-sync
+  nano ~/.config/ssh-sync/config.json
+  ssh-sync unlock
+  systemctl --user enable --now ssh-sync
+  ```
 
 Unter Arch und EndeavourOS nimmt das Skript die vorhandene Paketliste. Ist sie veraltet, aktualisiert es das ganze System, nie nur einzelne Pakete.
 Hack Nerd Font kommt nach `~/.local/share/fonts`, außer Fontconfig kennt die Schrift schon systemweit, etwa aus dem Paket `ttf-hack-nerd`.
@@ -165,7 +173,7 @@ Status / Rückbau: `--status` bzw. `--uninstall`. Details und oh-my-zsh-Abfragen
 
 | Schritt | Profil | Recht | Warum |
 |---|---|---|---|
-| Pakete `jq`, `curl` (Linux: `unzip`, `fontconfig`, `diffutils`, Python; WSL: `xdg-utils`) | beide | sudo | Merge, Dateivergleich, Statuszeile, Schrift, Schutz-Hook, Browser-Helfer, Installer |
+| Pakete `jq`, `curl` (Linux: `nano`, `unzip`, `fontconfig`, `diffutils`, Python; WSL: `xdg-utils`) | beide | sudo | Merge, Dateivergleich, Statuszeile, Schrift, Schutz-Hook, Browser-Helfer, Installer |
 | `/usr/local/bin/claude` Symlink | beide | sudo | Terminals von herdr-core finden claude ohne `~/.local/bin` im PATH |
 | `loginctl enable-linger` | beide | sudo | Benutzerdienste ohne offenes Terminal |
 | Tailscale | beide | sudo | Lavish über das Tailnet |

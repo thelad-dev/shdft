@@ -31,6 +31,7 @@ shdft richtet diesen Rechner ein:
   2. Claude- und Pi-Einstellungen, Schutz-Hook, Prompt und Aliase, Hack Nerd Font
   3. Herdr: Core (hc) mit Dienst, mit Bildschirm auch die App samt Layout, Mods, Themes und Tasten
   4. Node 24 (nvm), Claude Code, Pi, quota-axi
+  5. ssh-sync mit geprüfter Signatur
 Das Repo liegt in $1 und muss dort bleiben: Einstellungen sind Links dorthin.
 Vorhandene Dateien werden vor dem Ändern nach ~/.shdft-backup gesichert.
 
@@ -135,9 +136,24 @@ aufraeumen() {
     [ -z "$WACH" ] || kill "$WACH" 2>/dev/null || true
 }
 
+# Ohne eigene Anmeldesitzung (etwa nach su) fehlt der Weg zu den Benutzerdiensten, die linger gerade gestartet hat.
+benutzerdienste_finden() {
+    local ordner i
+    [ -z "${XDG_RUNTIME_DIR:-}" ] || return 0
+    ordner="/run/user/$(id -u)"
+    for ((i = 0; i < 10; i++)); do
+        if [ -S "$ordner/systemd/private" ]; then
+            export XDG_RUNTIME_DIR="$ordner"
+            return
+        fi
+        sleep 1
+    done
+}
+
 einrichten() {
     local rc=0 sudo_arg=(--yes) arg=()
     WACH=""
+    # shellcheck disable=SC1091
     . "$ROOT/profiles/shared/schritte.sh"
     # Fremde Installer sollen ~/.local/bin im PATH sehen, obwohl die Shell-Blöcke erst in neuen Terminals gelten.
     export PATH="$HOME/.local/bin:$PATH"
@@ -165,10 +181,14 @@ einrichten() {
     fi
 
     schritt "Systemteil" "$ROOT/profiles/linux/install-sudo.sh" "${sudo_arg[@]}"
+    [ "$DRY_RUN" = 1 ] || benutzerdienste_finden
     echo
     schritt "Konfiguration" "$ROOT/profiles/linux/install.sh" "${arg[@]}"
     echo
     schritt "Werkzeuge" "$ROOT/profiles/shared/install-tools.sh" "${arg[@]}"
+    echo
+    echo "ssh-sync:"
+    schritt "ssh-sync" "$ROOT/profiles/shared/install-ssh-sync.sh" "${arg[@]}"
 
     echo
     if [ -s "$SHDFT_FEHLER" ]; then
@@ -189,6 +209,18 @@ Jetzt ein neues Terminal öffnen. Einmalig von Hand anmelden:
   claude
   pi
 EOF
+    if [ ! -e "$HOME/.config/ssh-sync/config.json" ]; then
+        cat <<'EOF'
+ssh-sync einrichten (die config.json zeigt das Portal beim Anlegen des Geräts):
+  mkdir -p ~/.config/ssh-sync
+  nano ~/.config/ssh-sync/config.json
+  ssh-sync unlock
+  systemctl --user enable --now ssh-sync
+EOF
+    fi
+    if ! systemctl --user is-enabled --quiet herdr-core.service 2>/dev/null; then
+        echo "Herdr-Dienst einschalten, das ging gerade nicht: systemctl --user enable --now herdr-core.service"
+    fi
     if [ -e "$HOME/.config/herdr-app/shared.json" ] &&
         ! jq -e '.layout == "thelad"' "$HOME/.config/herdr-app/shared.json" >/dev/null 2>&1; then
         echo "Layout umschalten, wenn die App läuft: herdr-app do layout.switch --name thelad"
